@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Large model weights & datasets (upload weights to cloud drive and link in README)
+*.ckpt
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.onnx
+checkpoints/
+weights/
+data/
+datasets/
+
+# Temporary audio / outputs
+*.wav
+*.mp3
+*.flac
+outputs/
+tmp/
+
+# Keep small pre-trained DP-VAE weights and example assets bundled in code/dpvc
+!code/dpvc/dpvc/*.pt
+!code/dpvc/examples/**/*.pt
+!code/dpvc/examples/**/*.wav
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

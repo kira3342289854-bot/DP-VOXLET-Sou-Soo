@@ -13,7 +13,8 @@
 ├── docs/                              # 作业要求与论文研读文档
 │   ├── 语音识别与合成课程大作业.pptx    # 课程大作业说明原件
 │   ├── assignment_requirements.md     # 作业评分细则、验收节点与提交规范整理
-│   └── paper_notes.md                 # DP-VOXLET 论文精读与加分项探索笔记
+│   ├── paper_notes.md                 # DP-VOXLET 论文精读与加分项探索笔记
+│   └── environment.md                 # 本地硬件、Miniforge3 与 dp-voxlet 环境配置说明
 ├── code/                              # 模型复现与核心推理代码（官方参考：uvm-plaid/dpvc）
 ├── experiments/                       # 复现实验脚本、评测指标（EER/WER）及加分项实验
 ├── frontend/                          # Web 前端界面 / 系统前端接入代码

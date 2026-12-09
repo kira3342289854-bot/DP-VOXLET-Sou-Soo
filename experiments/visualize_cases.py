@@ -52,21 +52,35 @@ def load_mono_16k(wav_path: str | Path, sr: int = 16000) -> Tuple[np.ndarray, in
 
 
 def extract_f0_contour(y: np.ndarray, sr: int = 16000, hop_length: int = 160) -> Tuple[np.ndarray, np.ndarray]:
-    """Extract smooth F0 contour (Hz) using librosa.yin with energy mask and octave-spike filtering."""
+    """Extract clean F0 contour (Hz) using PyWORLD (DIO + StoneMask) with energy gating."""
+    import pyworld as pw
     from scipy.ndimage import median_filter
-    f0 = librosa.yin(y, fmin=65, fmax=380, sr=sr, frame_length=1024, hop_length=hop_length)
+
+    y64 = np.ascontiguousarray(y, dtype=np.float64)
+    frame_period_ms = 1000.0 * hop_length / sr  # 10.0 ms at 16 kHz
+    _f0, t = pw.dio(y64, sr, f0_floor=65.0, f0_ceil=400.0, frame_period=frame_period_ms)
+    f0 = pw.stonemask(y64, _f0, t, sr)
+
     rms = librosa.feature.rms(y=y, frame_length=1024, hop_length=hop_length)[0]
-    n = min(len(f0), len(rms))
+    n = min(len(f0), len(rms), len(t))
     f0 = f0[:n]
     rms = rms[:n]
-    # Remove isolated single-frame octave jumps via 5-frame median filter
-    f0_med = median_filter(f0, size=5)
-    # Mask unvoiced/silent frames and residual spikes
-    thresh = max(0.015, float(np.percentile(rms, 35)) * 1.25)
-    voiced = (rms > thresh) & (f0_med > 70) & (f0_med < 360) & (np.abs(f0 - f0_med) / (f0_med + 1e-6) < 0.25)
-    f0_clean = np.where(voiced, f0_med, np.nan)
-    times = librosa.frames_to_time(np.arange(n), sr=sr, hop_length=hop_length)
-    return times, f0_clean
+    t = t[:n]
+
+    # Gate unvoiced / silent frames and smooth tiny isolated glitches
+    thresh = max(0.012, float(np.percentile(rms, 30)) * 1.2)
+    voiced = (f0 > 65.0) & (f0 < 395.0) & (rms > thresh)
+    f0_clean = np.where(voiced, f0, np.nan)
+    # Apply 3-frame median only across voiced islands without bridging NaNs
+    valid_idx = np.where(~np.isnan(f0_clean))[0]
+    if len(valid_idx) >= 5:
+        smoothed = median_filter(f0_clean[valid_idx], size=3)
+        # Reject isolated >35% jumps from local median
+        keep = np.abs(f0_clean[valid_idx] - smoothed) / (smoothed + 1e-6) < 0.35
+        f0_out = np.full_like(f0_clean, np.nan)
+        f0_out[valid_idx[keep]] = smoothed[keep]
+        f0_clean = f0_out
+    return t, f0_clean
 
 
 def compute_prosody_metrics(orig_wav: str | Path, anon_wav: str | Path) -> Dict[str, Optional[float]]:

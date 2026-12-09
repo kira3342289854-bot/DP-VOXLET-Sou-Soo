@@ -75,6 +75,16 @@ def compute_wer_stats(refs: List[str], hyps: List[str]) -> Dict[str, float]:
 # LibriSpeech test-clean balanced subset preparation
 # ---------------------------------------------------------------------------
 
+def _resolve_wav_path(wav_path_str: str) -> Path:
+    p = Path(wav_path_str)
+    if p.is_absolute() and p.exists():
+        return p
+    rel = PROJECT_ROOT / wav_path_str
+    if rel.exists():
+        return rel
+    return PROJECT_ROOT / "outputs" / "phase2_eval" / "original_wavs" / p.name
+
+
 def prepare_librispeech_subset(
     librispeech_dir: Path,
     manifest_path: Path,
@@ -86,7 +96,9 @@ def prepare_librispeech_subset(
 ) -> List[Dict[str, Any]]:
     if manifest_path.exists():
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if len(data) == num_speakers * utts_per_speaker and all(Path(d["wav_path"]).exists() for d in data):
+        if len(data) == num_speakers * utts_per_speaker and all(_resolve_wav_path(d["wav_path"]).exists() for d in data):
+            for d in data:
+                d["wav_path"] = str(_resolve_wav_path(d["wav_path"]))
             print(f"[Data] Reusing cached manifest: {manifest_path} ({len(data)} utterances)")
             return data
 
@@ -135,7 +147,7 @@ def prepare_librispeech_subset(
                 "speaker_id": spk_dir.name,
                 "transcript": transcript,
                 "duration": round(dur, 3),
-                "wav_path": str(wav_path),
+                "wav_path": wav_path.relative_to(PROJECT_ROOT).as_posix(),
             })
         chosen_speakers += 1
 

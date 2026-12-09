@@ -1,0 +1,7 @@
+setting,backend,mode,sigma,mu_paper,eer_theory_paper_pct,eer_aa_pct,eer_oa_pct,mean_cos_same_aa,mean_cos_diff_aa,wer_pct,empty_asr_rate_pct,avg_infer_sec
+sigma_0.0,naturalspeech3,dp_voxlet,0.0,,0.0,13.78,16.6,0.7001,0.3724,6.09,0.0,0.222
+sigma_0.5,naturalspeech3,dp_voxlet,0.5,2.0,15.87,44.82,34.83,0.3229,0.2669,24.88,0.0,0.219
+sigma_1.0,naturalspeech3,dp_voxlet,1.0,1.0,30.85,45.33,34.78,0.2955,0.2403,18.56,1.0,0.239
+sigma_2.0,naturalspeech3,dp_voxlet,2.0,0.5,40.13,45.56,38.0,0.2607,0.2199,30.37,0.0,0.241
+sigma_5.0,naturalspeech3,dp_voxlet,5.0,0.2,46.02,44.02,37.22,0.2794,0.2212,28.4,1.0,0.245
+sigma_10.0,naturalspeech3,dp_voxlet,10.0,0.1,48.01,44.53,38.74,0.2749,0.2144,31.26,2.0,0.265

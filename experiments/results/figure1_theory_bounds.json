@@ -1,0 +1,51 @@
+[
+  {
+    "sigma": 0.0,
+    "mu_paper_U": null,
+    "eer_lower_bound_paper_pct": 0.0,
+    "mu_strict_2U": null,
+    "eer_lower_bound_strict_2U_pct": 0.0
+  },
+  {
+    "sigma": 0.2,
+    "mu_paper_U": 5.0,
+    "eer_lower_bound_paper_pct": 0.62,
+    "mu_strict_2U": 10.0,
+    "eer_lower_bound_strict_2U_pct": 0.0
+  },
+  {
+    "sigma": 0.5,
+    "mu_paper_U": 2.0,
+    "eer_lower_bound_paper_pct": 15.87,
+    "mu_strict_2U": 4.0,
+    "eer_lower_bound_strict_2U_pct": 2.28
+  },
+  {
+    "sigma": 1.0,
+    "mu_paper_U": 1.0,
+    "eer_lower_bound_paper_pct": 30.85,
+    "mu_strict_2U": 2.0,
+    "eer_lower_bound_strict_2U_pct": 15.87
+  },
+  {
+    "sigma": 2.0,
+    "mu_paper_U": 0.5,
+    "eer_lower_bound_paper_pct": 40.13,
+    "mu_strict_2U": 1.0,
+    "eer_lower_bound_strict_2U_pct": 30.85
+  },
+  {
+    "sigma": 5.0,
+    "mu_paper_U": 0.2,
+    "eer_lower_bound_paper_pct": 46.02,
+    "mu_strict_2U": 0.4,
+    "eer_lower_bound_strict_2U_pct": 42.07
+  },
+  {
+    "sigma": 10.0,
+    "mu_paper_U": 0.1,
+    "eer_lower_bound_paper_pct": 48.01,
+    "mu_strict_2U": 0.2,
+    "eer_lower_bound_strict_2U_pct": 46.02
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "mode": "dp_voxlet",
+    "sigma": 1.0,
+    "eer_aa_pct": 35.33,
+    "eer_oa_pct": 21.86,
+    "mean_cos_same_aa": 0.316,
+    "mean_cos_diff_aa": 0.2078,
+    "wer_pct": 7.16,
+    "empty_asr_rate_pct": 0.0
+  },
+  {
+    "mode": "dp_voxlet",
+    "sigma": 2.0,
+    "eer_aa_pct": 34.44,
+    "eer_oa_pct": 22.0,
+    "mean_cos_same_aa": 0.3129,
+    "mean_cos_diff_aa": 0.2021,
+    "wer_pct": 6.8,
+    "empty_asr_rate_pct": 0.0
+  },
+  {
+    "mode": "dp_voxlet",
+    "sigma": 5.0,
+    "eer_aa_pct": 34.24,
+    "eer_oa_pct": 20.68,
+    "mean_cos_same_aa": 0.3295,
+    "mean_cos_diff_aa": 0.2222,
+    "wer_pct": 8.0,
+    "empty_asr_rate_pct": 0.0
+  },
+  {
+    "mode": "no_clamp",
+    "sigma": 1.0,
+    "eer_aa_pct": 38.0,
+    "eer_oa_pct": 21.33,
+    "mean_cos_same_aa": 0.2613,
+    "mean_cos_diff_aa": 0.1684,
+    "wer_pct": 12.77,
+    "empty_asr_rate_pct": 0.0
+  },
+  {
+    "mode": "no_clamp",
+    "sigma": 2.0,
+    "eer_aa_pct": 43.33,
+    "eer_oa_pct": 33.56,
+    "mean_cos_same_aa": 0.1782,
+    "mean_cos_diff_aa": 0.1391,
+    "wer_pct": 15.63,
+    "empty_asr_rate_pct": 0.0
+  },
+  {
+    "mode": "no_clamp",
+    "sigma": 5.0,
+    "eer_aa_pct": 47.4,
+    "eer_oa_pct": 38.88,
+    "mean_cos_same_aa": 0.1435,
+    "mean_cos_diff_aa": 0.1261,
+    "wer_pct": 42.42,
+    "empty_asr_rate_pct": 2.0
+  },
+  {
+    "mode": "direct_noise",
+    "sigma": 1.0,
+    "eer_aa_pct": 47.11,
+    "eer_oa_pct": 42.29,
+    "mean_cos_same_aa": 0.2229,
+    "mean_cos_diff_aa": 0.2096,
+    "wer_pct": 68.2,
+    "empty_asr_rate_pct": 6.0
+  },
+  {
+    "mode": "direct_noise",
+    "sigma": 2.0,
+    "eer_aa_pct": 47.8,
+    "eer_oa_pct": 43.33,
+    "mean_cos_same_aa": 0.272,
+    "mean_cos_diff_aa": 0.2654,
+    "wer_pct": 93.91,
+    "empty_asr_rate_pct": 23.0
+  },
+  {
+    "mode": "direct_noise",
+    "sigma": 5.0,
+    "eer_aa_pct": 51.18,
+    "eer_oa_pct": 45.78,
+    "mean_cos_same_aa": 0.2824,
+    "mean_cos_diff_aa": 0.2814,
+    "wer_pct": 100.24,
+    "empty_asr_rate_pct": 57.0
+  }
+]

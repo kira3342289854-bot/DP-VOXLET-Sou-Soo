@@ -14,7 +14,8 @@
 | 01 | [01_phase1_inference_and_engineering.md](./01_phase1_inference_and_engineering.md) | 阶段 1：核心推理与封装 | OpenVoice v2 & NaturalSpeech 3 双底座实测性能表、两大官方 Bug 修复、理论敏感度 $U$ vs $2U$ 洞察、消融初测与拓展线索 |
 | 02 | [02_phase2_quantitative_evaluation.md](./02_phase2_quantitative_evaluation.md) | 阶段 2：定量评测与消融 | Figure 1 理论下界复现、LibriSpeech 200 条语音 6 档 $\sigma$ 的 ECAPA-TDNN EER 与 Whisper WER、3 模式消融（WER 8% vs 42% vs 100%）、OpenVoice vs NS3 跨底座权衡发现 |
 | 03 | [03_phase3_visualization_and_cases.md](./03_phase3_visualization_and_cases.md) | 阶段 3：案例可视化分析 | ECAPA t-SNE 打散与 256 维流形 PCA 图、19,900 对余弦分布与实证 ROC、Case 2 波形/频谱/F0 图、4 组男女声定量案例分析 |
-| 04 | *(待阶段 4~5 生成)* | 阶段 4~5：前端与华为云部署 | 前端响应延迟、华为云部署规格、公网压测与排坑记录 |
+| 04 | [04_extension1_elbo_and_shrinkage_fix.md](./04_extension1_elbo_and_shrinkage_fix.md) | 拓展实验（+15 分加分项） | 揭露 ELBO `.sum()/.mean()` 错配与 74.3% 拍外墙机理；重训标准 $\beta$-DP-VAE + 方差对齐后处理，NS3 WER 从 31.0% 降至 6.1% 且双维反超原论文 OpenVoice |
+| 05 | *(待阶段 4~5 生成)* | 阶段 4~5：前端与华为云部署 | 前端响应延迟、华为云部署规格、公网压测与排坑记录 |
 
 ---
 

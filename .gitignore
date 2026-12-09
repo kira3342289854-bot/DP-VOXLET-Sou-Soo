@@ -32,6 +32,7 @@ tmp/
 !code/dpvc/dpvc/*.pt
 !code/dpvc/examples/**/*.pt
 !code/dpvc/examples/**/*.wav
+!code/checkpoints_improved/*.pt
 
 # IDE & OS
 .vscode/

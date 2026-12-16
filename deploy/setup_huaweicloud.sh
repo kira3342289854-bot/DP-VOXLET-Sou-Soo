@@ -53,9 +53,8 @@ fi
 
 # 5. Install Python dependencies & VC wrappers
 pip install -r "${PROJECT_DIR}/deploy/requirements_cloud.txt" -i https://pypi.tuna.tsinghua.edu.cn/simple
-pip install --no-deps speechbrain
+pip install --no-deps speechbrain==1.1.2 ns3_codec==0.2.2 -i https://pypi.tuna.tsinghua.edu.cn/simple
 pip install --no-deps "git+https://github.com/myshell-ai/OpenVoice.git"
-pip install --no-deps "git+https://github.com/lifeiteng/naturalspeech3_facodec.git"
 pip install --no-deps -e "${PROJECT_DIR}/code/dpvc"
 
 # 6. Pre-download model weights via China mirror

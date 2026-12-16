@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DP-VOXLET — 可证明说话人差分隐私匿名化系统</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1a2335;
+      --border: #263248;
+      --text: #e5edf8;
+      --muted: #93a4be;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px;
+      box-shadow: 0 6px 20px rgba(59,130,246,0.35);
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: all .18s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #3b82f6; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .status-pill {
+      font-size: 12px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); color: #6ee7b7;
+    }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 56px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 420px 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .section-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 16px 0 8px; }
+    .upload-box {
+      border: 1.5px dashed #3b82f6; border-radius: 12px; padding: 18px; text-align: center;
+      background: rgba(59,130,246,0.06); cursor: pointer; transition: .18s;
+    }
+    .upload-box:hover { background: rgba(59,130,246,0.12); }
+    .upload-box input { display: none; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: .16s;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary {
+      width: 100%; padding: 13px; font-size: 15px; margin-top: 16px;
+      background: linear-gradient(135deg, #2563eb, #10b981); border: none; color: #fff;
+      border-radius: 11px; box-shadow: 0 8px 22px rgba(37,99,235,0.35);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    select, input[type="number"] {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 12px; border-radius: 9px; font-size: 13px;
+    }
+    .mode-list { display: grid; gap: 8px; }
+    .mode-item {
+      border: 1px solid var(--border); background: var(--panel-2); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; transition: .16s; position: relative;
+    }
+    .mode-item:hover { border-color: #60a5fa; }
+    .mode-item.selected { border-color: var(--accent); background: rgba(16,185,129,0.10); }
+    .mode-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mode-desc { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .badge {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 999px; font-weight: 700;
+      background: rgba(59,130,246,0.2); color: #93c5fd;
+    }
+    .badge.green { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+    .badge.warn { background: rgba(245,158,11,0.22); color: #fcd34d; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin: 8px 0; }
+    .privacy-box {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .p-stat { text-align: center; }
+    .p-stat .k { font-size: 11px; color: var(--muted); }
+    .p-stat .v { font-size: 15px; font-weight: 800; color: #6ee7b7; margin-top: 2px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+    .m-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 12px;
+    }
+    .m-card .k { font-size: 11.5px; color: var(--muted); }
+    .m-card .v { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .m-card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .audio-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .audio-compare { grid-template-columns: 1fr; } }
+    .audio-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 14px;
+    }
+    .audio-box h3 { margin: 0 0 8px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; }
+    audio { width: 100%; margin-top: 4px; }
+    .asr-box {
+      margin-top: 8px; font-size: 12px; color: #cbd5e1; background: rgba(11,17,32,0.7);
+      border-radius: 8px; padding: 8px 10px; min-height: 44px; line-height: 1.5;
+    }
+    .plot-wrap img {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #fff;
+    }
+    .empty-state {
+      text-align: center; padding: 64px 20px; color: var(--muted);
+    }
+    .spinner {
+      display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
+    .g-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .g-card img { width: 100%; display: block; background: #fff; cursor: zoom-in; }
+    .g-card .g-body { padding: 14px; }
+    .g-card h3 { margin: 6px 0 6px; font-size: 14px; }
+    .g-card p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    pre {
+      background: #060a14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 12.5px; color: #bae6fd; line-height: 1.55;
+    }
+    .inline-row { display: flex; gap: 10px; align-items: center; }
+    .inline-row > * { flex: 1; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 12px; color: #cbd5e1; }
+    .error-banner {
+      background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.45); color: #fecaca;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13px; display: none;
+    }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none;
+      align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    .modal img { max-width: 95vw; max-height: 90vh; border-radius: 10px; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <div class="logo">DP</div>
+        <div>
+          <h1>DP-VOXLET 可证明说话人匿名化系统</h1>
+          <p>Speaker Differential Privacy · 改进 β-DP-VAE + 方差对齐后处理 + DP-Pitch 双重保护</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('demo', this)">实时匿名化演示</button>
+        <button class="tab-btn" onclick="switchTab('gallery', this)">复现与拓展实验画廊</button>
+        <button class="tab-btn" onclick="switchTab('api', this)">标准 REST API</button>
+      </div>
+      <div class="status-pill" id="healthPill">正在连接后端...</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: Live Demo -->
+    <section id="tab-demo" class="tab-pane active">
+      <div class="grid-2">
+        <!-- Left Control Panel -->
+        <div class="card">
+          <h2>1. 输入语音与隐私配置</h2>
+
+          <div class="section-label">方式 A：上传任意格式野生音频</div>
+          <label class="upload-box" id="dropZone">
+            <input type="file" id="audioFile" accept="audio/*" />
+            <div style="font-weight:700; font-size:13.5px;" id="fileLabel">点击或拖拽上传音频 (.wav / .mp3 / .m4a / .flac)</div>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">自动重采样转单声道 · 支持短于 5 秒野生语音</div>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn" id="micBtn" onclick="toggleMic()">🎙️ 浏览器直接录音</button>
+            <button class="btn" onclick="clearAudio()">清除已选</button>
+          </div>
+
+          <div class="section-label">方式 B：一键选择内置测试样例</div>
+          <select id="presetSelect"></select>
+
+          <div class="section-label">选择匿名化模型与模式</div>
+          <div class="mode-list" id="modeList"></div>
+
+          <div class="section-label">隐私保护强度（噪声倍数 σ）</div>
+          <div class="slider-head">
+            <span>弱匿名 (σ=0 无噪)</span>
+            <strong id="sigmaVal" style="color:#6ee7b7;">σ = 2.0</strong>
+            <span>极强隐私 (σ=10)</span>
+          </div>
+          <input type="range" id="sigmaSlider" min="0" max="10" step="0.5" value="2.0" oninput="updatePrivacyMath()" />
+
+          <div id="dpPitchRow" style="display:none; margin-top:8px;">
+            <div class="slider-head">
+              <span style="font-size:12px; color:var(--muted);">DP-Pitch 严格隐私预算 μ_F0</span>
+              <strong id="muPitchVal" style="color:#fcd34d; font-size:12.5px;">μ_F0 = 0.40</strong>
+            </div>
+            <input type="range" id="muPitchSlider" min="0.2" max="1.5" step="0.1" value="0.4" oninput="updatePrivacyMath()" />
+          </div>
+
+          <div class="privacy-box">
+            <div class="p-stat"><div class="k">论文口径 μ</div><div class="v" id="muPaperOut">0.50</div></div>
+            <div class="p-stat"><div class="k">严格 2U 组合 μ</div><div class="v" id="muStrictOut">1.00</div></div>
+            <div class="p-stat"><div class="k">理论 EER 下界</div><div class="v" id="eerBoundOut">40.1%</div></div>
+          </div>
+
+          <div class="inline-row" style="margin-top:12px;">
+            <div>
+              <div class="section-label" style="margin-top:0;">随机种子（留空则每次随机）</div>
+              <input type="number" id="seedInput" placeholder="例如 42" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="runAnalysisCheck" checked />
+            <span>同步运行实时评测（ECAPA 声纹相似度 + PyWORLD F0 + Whisper 转写 + 频谱图）</span>
+          </label>
+
+          <button class="btn btn-primary" id="runBtn" onclick="runAnonymize()">开始说话人匿名化保护</button>
+        </div>
+
+        <!-- Right Output Panel -->
+        <div class="card">
+          <h2>2. 匿名化输出与实时声学分析</h2>
+          <div class="error-banner" id="errorBanner"></div>
+
+          <div class="empty-state" id="emptyState">
+            <div style="font-size:40px; margin-bottom:10px;">🔊</div>
+            <div style="font-size:15px; font-weight:600; color:var(--text);">选择内置样例或上传/录制野生音频后点击「开始保护」</div>
+            <div style="font-size:12.5px; margin-top:6px;">
+              小提示：试着分别用 <b>「NS3 官方原版」</b> 和 <b>「NS3 + 拓展1 改进版」</b> 在 σ=5.0 下处理同一条音频，可以当场听出 74% 拍外墙修复前后的巨大反差！
+            </div>
+          </div>
+
+          <div id="resultPanel" style="display:none;">
+            <div class="metrics-grid">
+              <div class="m-card">
+                <div class="k">ECAPA 声纹余弦 ↓</div>
+                <div class="v" id="mEcapa" style="color:#6ee7b7;">-</div>
+                <div class="sub">越低代表声纹改变越彻底</div>
+              </div>
+              <div class="m-card">
+                <div class="k">基频 F0 迁移 (Hz)</div>
+                <div class="v" id="mF0" style="color:#93c5fd;">-</div>
+                <div class="sub" id="mF0Corr">韵律相关性 r = -</div>
+              </div>
+              <div class="m-card">
+                <div class="k">推理耗时 / 设备</div>
+                <div class="v" id="mTime" style="color:#fcd34d;">-</div>
+                <div class="sub" id="mDevice">-</div>
+              </div>
+              <div class="m-card">
+                <div class="k">隐空间撞墙率</div>
+                <div class="v" id="mWall" style="color:#a7f3d0;">-</div>
+                <div class="sub" id="mModeShort">-</div>
+              </div>
+            </div>
+
+            <div class="audio-compare">
+              <div class="audio-box">
+                <h3><span>原始输入语音</span><span class="badge" id="origDurBadge">-</span></h3>
+                <audio id="origAudio" controls></audio>
+                <div class="asr-box" id="origAsr">Whisper 转写：-</div>
+              </div>
+              <div class="audio-box" style="border-color:rgba(16,185,129,0.5);">
+                <h3><span>DP-VOXLET 匿名化语音</span><a id="downloadLink" class="badge green" style="text-decoration:none;" download="anonymized.wav">⬇ 下载 WAV</a></h3>
+                <audio id="anonAudio" controls></audio>
+                <div class="asr-box" id="anonAsr">Whisper 转写：-</div>
+              </div>
+            </div>
+
+            <div class="plot-wrap" id="plotWrap" style="display:none;">
+              <div class="section-label" style="margin-top:0;">实时波形 + PyWORLD 基频 F0 + Log-Mel 频谱对比</div>
+              <img id="compPlot" alt="Comparison Plot" onclick="openZoom(this.src)" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Experiment Gallery -->
+    <section id="tab-gallery" class="tab-pane">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>复现与双线拓展核心实验图表（点击任意图片可放大）</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">
+          涵盖阶段 2（200 条 LibriSpeech 主实验 + 3 模式消融）、阶段 3（t-SNE 与 256 维 PCA 流形包络）、拓展 1（ELBO 修复 + 方差对齐后处理，NS3 WER 从 31.0% 降至 5.8%）、拓展 2（多句聚合攻击与 DP-Pitch 递进对比）。
+        </p>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- TAB 3: REST API Docs -->
+    <section id="tab-api" class="tab-pane">
+      <div class="card">
+        <h2>标准 REST API 接入规范（可用于对接课程统一系统前端）</h2>
+        <p style="font-size:13px; color:var(--muted);">本服务同时提供 Swagger 交互式文档：<a href="/docs" target="_blank" style="color:#60a5fa;">/docs</a></p>
+
+        <div class="section-label">1. 健康检查</div>
+        <pre>curl http://&lt;HOST&gt;:8000/api/health</pre>
+
+        <div class="section-label">2. 野生音频匿名化保护接口（POST /api/anonymize）</div>
+        <pre>curl -X POST "http://&lt;HOST&gt;:8000/api/anonymize" \
+  -F "audio=@test.mp3" \
+  -F "mode=ns3_ext1" \
+  -F "sigma=2.0" \
+  -F "seed=42" \
+  -F "run_analysis=true"</pre>
+
+        <div class="section-label">3. Python 调用示例</div>
+        <pre>import requests
+
+with open("sample.wav", "rb") as f:
+    resp = requests.post(
+        "http://127.0.0.1:8000/api/anonymize",
+        files={"audio": ("sample.wav", f, "audio/wav")},
+        data={"mode": "ns3_ext1", "sigma": 2.0, "run_analysis": "true"},
+    )
+res = resp.json()
+print("Anonymized URL:", res["anonymized_audio_url"])
+print("ECAPA Cosine:", res["analysis"]["ecapa_cosine_similarity"])</pre>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="imgModal" onclick="this.style.display='none'">
+    <img id="modalImg" alt="Zoomed Figure" />
+  </div>
+
+  <script>
+    let selectedMode = "ns3_ext1";
+    let recordedBlob = null;
+    let mediaRecorder = null;
+    let recordChunks = [];
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function openZoom(src) {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("imgModal").style.display = "flex";
+    }
+
+    async function init() {
+      // Health
+      try {
+        const h = await (await fetch("/api/health")).json();
+        document.getElementById("healthPill").textContent =
+          `在线 · ${h.cuda_available ? "GPU: " + h.gpu_name : "CPU 模式"}`;
+      } catch (e) {
+        document.getElementById("healthPill").textContent = "后端离线";
+      }
+
+      // Modes
+      const mRes = await (await fetch("/api/modes")).json();
+      const mList = document.getElementById("modeList");
+      mList.innerHTML = "";
+      mRes.modes.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "mode-item" + (m.id === selectedMode ? " selected" : "");
+        const bCls = m.badge === "推荐" ? "green" : (m.badge === "对照组" ? "warn" : "");
+        div.innerHTML = `
+          <div class="mode-title"><span>${m.name}</span><span class="badge ${bCls}">${m.badge}</span></div>
+          <div class="mode-desc">${m.desc}</div>`;
+        div.onclick = () => {
+          selectedMode = m.id;
+          document.querySelectorAll(".mode-item").forEach(el => el.classList.remove("selected"));
+          div.classList.add("selected");
+          document.getElementById("dpPitchRow").style.display = m.uses_dppitch ? "block" : "none";
+          updatePrivacyMath();
+        };
+        mList.appendChild(div);
+      });
+
+      // Presets
+      const pRes = await (await fetch("/api/presets")).json();
+      const sel = document.getElementById("presetSelect");
+      sel.innerHTML = "";
+      pRes.presets.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.label} (${p.duration_sec}s)`;
+        sel.appendChild(opt);
+      });
+
+      // Gallery
+      const gRes = await (await fetch("/api/gallery")).json();
+      const gGrid = document.getElementById("galleryGrid");
+      gGrid.innerHTML = "";
+      gRes.figures.forEach(f => {
+        const card = document.createElement("div");
+        card.className = "g-card";
+        card.innerHTML = `
+          <img src="${f.url}" alt="${f.title}" onclick="openZoom('${f.url}')" />
+          <div class="g-body">
+            <span class="badge green">${f.category}</span>
+            <h3>${f.title}</h3>
+            <p>${f.caption}</p>
+          </div>`;
+        gGrid.appendChild(card);
+      });
+
+      updatePrivacyMath();
+    }
+
+    async function updatePrivacyMath() {
+      const sigma = parseFloat(document.getElementById("sigmaSlider").value);
+      const muPitch = parseFloat(document.getElementById("muPitchSlider").value);
+      document.getElementById("sigmaVal").textContent = `σ = ${sigma.toFixed(1)}`;
+      document.getElementById("muPitchVal").textContent = `μ_F0 = ${muPitch.toFixed(2)}`;
+      try {
+        const r = await (await fetch(`/api/privacy-info?sigma=${sigma}&mode=${selectedMode}&mu_pitch=${muPitch}`)).json();
+        document.getElementById("muPaperOut").textContent = r.mu_paper === null ? "∞" : r.mu_paper.toFixed(2);
+        document.getElementById("muStrictOut").textContent = r.mu_total_strict2U === null ? "∞" : r.mu_total_strict2U.toFixed(2);
+        document.getElementById("eerBoundOut").textContent = `${r.eer_lower_bound_paper_pct.toFixed(1)}%`;
+      } catch (e) {}
+    }
+
+    document.getElementById("audioFile").addEventListener("change", (e) => {
+      recordedBlob = null;
+      const f = e.target.files[0];
+      document.getElementById("fileLabel").textContent = f ? `已选择文件：${f.name}` : "点击或拖拽上传音频 (.wav / .mp3 / .m4a / .flac)";
+    });
+
+    function clearAudio() {
+      document.getElementById("audioFile").value = "";
+      recordedBlob = null;
+      document.getElementById("fileLabel").textContent = "点击或拖拽上传音频 (.wav / .mp3 / .m4a / .flac)";
+    }
+
+    async function toggleMic() {
+      const btn = document.getElementById("micBtn");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.textContent = "🎙️ 浏览器直接录音";
+        btn.classList.remove("btn-danger");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(recordChunks, { type: "audio/webm" });
+          document.getElementById("audioFile").value = "";
+          document.getElementById("fileLabel").textContent = `已完成麦克风录音 (${(recordedBlob.size / 1024).toFixed(1)} KB)`;
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+        btn.textContent = "⏹️ 停止录音";
+        btn.classList.add("btn-danger");
+      } catch (err) {
+        alert("无法访问麦克风（需 localhost 或 HTTPS 环境）：" + err.message);
+      }
+    }
+
+    async function runAnonymize() {
+      const btn = document.getElementById("runBtn");
+      const errBox = document.getElementById("errorBanner");
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span>正在执行说话人匿名化与声学分析...`;
+
+      try {
+        const fd = new FormData();
+        const fileInput = document.getElementById("audioFile");
+        if (recordedBlob) {
+          fd.append("audio", recordedBlob, "mic_recording.webm");
+        } else if (fileInput.files.length > 0) {
+          fd.append("audio", fileInput.files[0]);
+        } else {
+          fd.append("preset_id", document.getElementById("presetSelect").value);
+        }
+        fd.append("mode", selectedMode);
+        fd.append("sigma", document.getElementById("sigmaSlider").value);
+        fd.append("mu_pitch", document.getElementById("muPitchSlider").value);
+        fd.append("seed", document.getElementById("seedInput").value);
+        fd.append("run_analysis", document.getElementById("runAnalysisCheck").checked ? "true" : "false");
+
+        const resp = await fetch("/api/anonymize", { method: "POST", body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "匿名化推理失败");
+
+        document.getElementById("emptyState").style.display = "none";
+        document.getElementById("resultPanel").style.display = "block";
+
+        const ts = "?t=" + Date.now();
+        document.getElementById("origAudio").src = data.original_audio_url + ts;
+        document.getElementById("anonAudio").src = data.anonymized_audio_url + ts;
+        document.getElementById("downloadLink").href = data.anonymized_audio_url;
+        document.getElementById("origDurBadge").textContent = `${data.input_duration_sec}s`;
+
+        document.getElementById("mTime").textContent = `${data.inference_time_sec}s`;
+        document.getElementById("mDevice").textContent = `${data.device} · ${data.output_sample_rate}Hz`;
+        document.getElementById("mWall").textContent = data.wall_hit_pct === null || data.wall_hit_pct === undefined ? "官方硬截断" : `${data.wall_hit_pct}%`;
+        document.getElementById("mModeShort").textContent = data.mode;
+
+        if (data.analysis && data.analysis.enabled) {
+          document.getElementById("mEcapa").textContent = data.analysis.ecapa_cosine_similarity.toFixed(3);
+          const f1 = data.analysis.orig_median_f0_hz ?? "-";
+          const f2 = data.analysis.anon_median_f0_hz ?? "-";
+          document.getElementById("mF0").textContent = `${f1} → ${f2}`;
+          const rVal = data.analysis.f0_log_pearson_corr;
+          document.getElementById("mF0Corr").textContent = `韵律相关性 r = ${rVal === null ? "N/A" : rVal.toFixed(2)}`;
+          document.getElementById("origAsr").textContent = `Whisper 原声转写：${data.analysis.orig_transcript || "(空)"}`;
+          document.getElementById("anonAsr").textContent = `Whisper 匿名转写：${data.analysis.anon_transcript || "(空/失真)"}`;
+          document.getElementById("compPlot").src = data.analysis.comparison_plot_url + ts;
+          document.getElementById("plotWrap").style.display = "block";
+        } else {
+          document.getElementById("mEcapa").textContent = "已跳过";
+          document.getElementById("mF0").textContent = "已跳过";
+          document.getElementById("mF0Corr").textContent = "快速推理模式";
+          document.getElementById("origAsr").textContent = "未开启实时转写";
+          document.getElementById("anonAsr").textContent = "未开启实时转写";
+          document.getElementById("plotWrap").style.display = "none";
+        }
+      } catch (e) {
+        errBox.textContent = "错误：" + e.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "开始说话人匿名化保护";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

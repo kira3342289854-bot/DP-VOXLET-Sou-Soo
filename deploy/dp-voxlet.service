@@ -1,0 +1,17 @@
+[Unit]
+Description=DP-VOXLET Speaker Anonymization Web & REST API Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/DP-VOXLET-Sou-Soo
+Environment="HF_ENDPOINT=https://hf-mirror.com"
+Environment="PORT=8000"
+Environment="DP_VOXLET_LIGHT_MODE=0"
+ExecStart=/root/miniforge3/envs/dp-voxlet/bin/uvicorn server:app --app-dir /root/DP-VOXLET-Sou-Soo/frontend --host 0.0.0.0 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -16,7 +16,7 @@
 | 03 | [03_phase3_visualization_and_cases.md](./03_phase3_visualization_and_cases.md) | 阶段 3：案例可视化分析 | ECAPA t-SNE 打散与 256 维流形 PCA 图、19,900 对余弦分布与实证 ROC、Case 2 波形/频谱/F0 图、4 组男女声定量案例分析 |
 | 04 | [04_extension1_elbo_and_shrinkage_fix.md](./04_extension1_elbo_and_shrinkage_fix.md) | 拓展实验 1（线 1） | 揭露 ELBO `.sum()/.mean()` 错配与 74.3% 拍外墙机理；重训标准 $\beta$-DP-VAE + 方差对齐后处理，NS3 WER 从 31.0% 降至 6.1% 且双维反超原论文 OpenVoice |
 | 05 | [05_extension2_assumption1_and_dppitch.md](./05_extension2_assumption1_and_dppitch.md) | 拓展实验 2（线 2） | 揭露多句聚合攻击（$K=5$）将原论文 OpenVoice EER 击穿至 4.67%；提出严格 $2U$ 双重 DP-Pitch 组合机制，将 `NS3+Ext1` 推至 40.7% EER 且 $K=3$ 抗攻击提升 +6.8% |
-| 06 | *(待阶段 4~5 生成)* | 阶段 4~5：前端与华为云部署 | 前端响应延迟、华为云部署规格、公网压测与排坑记录 |
+| 06 | [06_phase4_5_frontend_and_deployment.md](./06_phase4_5_frontend_and_deployment.md) | 阶段 4~5：前端与华为云部署 | FastAPI + 零 CDN 中文 Web 交互界面全 4 模式实测延迟（热推理 0.43~0.80s）、647.37 MB 便携权重打包清单、华为云一键部署套件与上线前检查 |
 
 ---
 

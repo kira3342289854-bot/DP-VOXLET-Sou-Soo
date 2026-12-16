@@ -1,0 +1,121 @@
+{
+  "prosody_probe": [
+    {
+      "prosody_10spk_acc_pct": 65.0,
+      "prosody_10spk_std_pct": 7.1,
+      "mean_median_f0_hz": 156.9,
+      "std_median_f0_hz": 44.9,
+      "label": "Original\n(Un-anon)"
+    },
+    {
+      "prosody_10spk_acc_pct": 18.0,
+      "prosody_10spk_std_pct": 8.1,
+      "mean_median_f0_hz": 141.3,
+      "std_median_f0_hz": 45.4,
+      "label": "OpenVoice\nOfficial"
+    },
+    {
+      "prosody_10spk_acc_pct": 20.0,
+      "prosody_10spk_std_pct": 8.4,
+      "mean_median_f0_hz": 145.9,
+      "std_median_f0_hz": 35.2,
+      "label": "NS3 + Ext1\n(Ours)"
+    },
+    {
+      "prosody_10spk_acc_pct": 11.0,
+      "prosody_10spk_std_pct": 10.2,
+      "mean_median_f0_hz": 148.5,
+      "std_median_f0_hz": 53.1,
+      "label": "OpenVoice\n+ DP-Pitch"
+    },
+    {
+      "prosody_10spk_acc_pct": 23.0,
+      "prosody_10spk_std_pct": 6.8,
+      "mean_median_f0_hz": 150.0,
+      "std_median_f0_hz": 29.1,
+      "label": "NS3 + Ext1\n+ DP-Pitch"
+    }
+  ],
+  "multi_utterance_attack": [
+    {
+      "system": "OpenVoice Official",
+      "k": 1,
+      "eer_pct": 34.24
+    },
+    {
+      "system": "OpenVoice Official",
+      "k": 2,
+      "eer_pct": 23.67
+    },
+    {
+      "system": "OpenVoice Official",
+      "k": 3,
+      "eer_pct": 15.17
+    },
+    {
+      "system": "OpenVoice Official",
+      "k": 5,
+      "eer_pct": 4.67
+    },
+    {
+      "system": "OpenVoice + DP-Pitch",
+      "k": 1,
+      "eer_pct": 32.93
+    },
+    {
+      "system": "OpenVoice + DP-Pitch",
+      "k": 2,
+      "eer_pct": 23.33
+    },
+    {
+      "system": "OpenVoice + DP-Pitch",
+      "k": 3,
+      "eer_pct": 12.67
+    },
+    {
+      "system": "OpenVoice + DP-Pitch",
+      "k": 5,
+      "eer_pct": 5.0
+    },
+    {
+      "system": "NS3 + Ext1 (Ours)",
+      "k": 1,
+      "eer_pct": 39.0
+    },
+    {
+      "system": "NS3 + Ext1 (Ours)",
+      "k": 2,
+      "eer_pct": 25.33
+    },
+    {
+      "system": "NS3 + Ext1 (Ours)",
+      "k": 3,
+      "eer_pct": 19.83
+    },
+    {
+      "system": "NS3 + Ext1 (Ours)",
+      "k": 5,
+      "eer_pct": 12.0
+    },
+    {
+      "system": "NS3 + Ext1 + DP-Pitch (Ours)",
+      "k": 1,
+      "eer_pct": 40.71
+    },
+    {
+      "system": "NS3 + Ext1 + DP-Pitch (Ours)",
+      "k": 2,
+      "eer_pct": 29.5
+    },
+    {
+      "system": "NS3 + Ext1 + DP-Pitch (Ours)",
+      "k": 3,
+      "eer_pct": 26.67
+    },
+    {
+      "system": "NS3 + Ext1 + DP-Pitch (Ours)",
+      "k": 5,
+      "eer_pct": 13.67
+    }
+  ]
+}

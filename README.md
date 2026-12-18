@@ -1,8 +1,9 @@
 # DP-VOXLET: Provable Speaker Anonymization — 课程复现、深度改进与全栈系统
 
-> 《语音识别与合成》课程大作业（**非开源重点选题**）  
+> 《语音识别与合成》课程大作业（**开源重点选题**；姐妹无源码项目见 [VSMask-v2-Sou-Soo](https://github.com/kira3342289854-bot/VSMask-v2-Sou-Soo)）  
 > 论文：**DP-VOXLET: Provable Speaker Anonymization for Disentangled Speech Representations**（`arXiv:2608.30969v1`）  
-> 官方参考仓库：`uvm-plaid/dpvc`（仅提供核心推理代码与两个预训练 VAE 权重，不含评测、可视化、前端与云部署）
+> 官方参考仓库：`uvm-plaid/dpvc`（仅提供核心推理代码与两个预训练 VAE 权重，不含评测、可视化、前端与云部署）  
+> **华为云在线演示**：https://119.3.239.200/dp-voxlet/ （支持 HTTPS 浏览器录音与在线上传处理；Swagger 文档：https://119.3.239.200/dp/docs ；双项目入口：https://119.3.239.200/ ）
 
 本项目不仅完整复现了 DP-VOXLET 的双底座推理与理论/定量验证体系，还针对官方代码与论文理论假设中的深层缺陷，提出了 **两项系统级拓展改进（拓展 1 + 拓展 2）**，并构建了开箱即用的 **Web 交互前端 + 标准 REST API + 华为云一键部署套件**。
 
@@ -86,18 +87,19 @@
 │   └── results/                       # 结构化实验结果（CSV / JSON / 200 条子集清单）
 ├── frontend/
 │   ├── server.py                      # FastAPI 后端与标准 REST API（含线程安全模型懒加载）
-│   ├── static/index.html              # 零外部 CDN 中文暗色交互界面（上传/录音/分析/图库/API 文档）
+│   ├── static/                        # 零外部 CDN 冷瓷极简前端（上传/原生PCM录音/6阶段案例试听/13图浏览/独立README）
 │   └── test_api.py                    # 前端与全 4 模式 REST API 自动化冒烟测试
 ├── deploy/
 │   ├── README_HUAWEICLOUD.md          # 华为云 ECS / GPU 实例部署与安全组配置手册
+│   ├── nginx_speech_portal.conf       # Nginx 80/443 HTTPS 双论文独立前端与 API 反向代理配置
 │   ├── setup_huaweicloud.sh           # 一键安装环境、依赖与模型权重脚本（Linux LF）
 │   ├── start_server.sh                # 后台保活启动脚本（自动适配 CPU 轻量 / GPU 完整模式）
 │   ├── download_weights.py            # 全量模型权重自动拉取、校验与百度网盘便携打包工具
 │   ├── dp-voxlet.service              # systemd 守护进程配置模板
 │   ├── Dockerfile                     # 容器化部署镜像文件
 │   └── requirements_cloud.txt         # 云端锁定依赖清单
-├── report/                            # 项目报告目录（待撰写）
-└── slides/                            # 9 分钟答辩 PPT 目录（待制作）
+├── report/                            # 课程大作业完整项目报告（PDF + Markdown）
+└── slides/                            # 最终 18 页验收 PPT（PDF + 逐页演讲稿）
 ```
 
 ---
@@ -176,9 +178,16 @@ python experiments/ext2_prosody_leakage_and_dppitch.py  # 拓展 2 韵律探针�
 
 ---
 
-## 华为云一键部署
+## 华为云在线部署与访问
 
-完整步骤（含安全组放行 `8000` 端口、GPU/CPU 规格选型、`systemd` 后台保活与 Docker 方案）请查看 **[`deploy/README_HUAWEICLOUD.md`](deploy/README_HUAWEICLOUD.md)**。在华为云 Ubuntu ECS 上仅需三步：
+本项目已部署上线至华为云 ECS（Ubuntu 22.04，已配置 `systemd` 开机自启与 Nginx HTTP 80 / HTTPS 443 反向代理）：
+
+- **DP-VOXLET 独立前端（HTTPS，支持浏览器录音）**：https://119.3.239.200/dp-voxlet/
+- **HTTP 兼容入口**：http://119.3.239.200/dp-voxlet/
+- **OpenAPI Swagger 交互文档**：https://119.3.239.200/dp/docs
+- **双论文总入口**：https://119.3.239.200/
+
+完整自部署步骤（含安全组放行 `80/443/8000` 端口、GPU/CPU 规格选型、Nginx 配置 [`deploy/nginx_speech_portal.conf`](deploy/nginx_speech_portal.conf)、`systemd` 后台保活与 Docker 方案）请查看 **[`deploy/README_HUAWEICLOUD.md`](deploy/README_HUAWEICLOUD.md)**。在华为云 Ubuntu ECS 上仅需三步：
 
 ```bash
 git clone https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo.git
@@ -219,8 +228,8 @@ bash deploy/start_server.sh        # 后台启动服务 → http://<弹性公网
 - [x] **核心复现（25 分 · 阶段 1）**：双底座推理跑通、修复官方 2 大 Bug、完成统一野生音频 CLI `code/run_anonymize.py`
 - [x] **实验验证（10 分 · 阶段 2）**：复现 Figure 1、LibriSpeech 200 条语音 6 档 $\sigma$ EER/WER、3 模式消融及跨底座对比
 - [x] **案例可视化与分析（10 分 · 阶段 3）**：产出 13 张高清可视化图、4 组男女声案例包与前端可复用声学分析模块
-- [x] **前端接入（10 分 · 阶段 4）**：完成 FastAPI 标准 REST API + 零 CDN 中文交互 Web UI（上传/录音/4 模式/实时分析/图库），全套接口自动化测试通过
-- [x] **华为云部署套件（10 分 · 阶段 5）**：完成一键部署脚本、权重校验/打包工具、systemd/Docker 配置与操作手册（待填入个人华为云 ECS 公网 IP 并上线）
+- [x] **前端接入（10 分 · 阶段 4）**：完成 FastAPI 标准 REST API + 零 CDN 冷瓷极简独立前端（上传/原生 PCM 录音/4 模式/实时分析/6 阶段试听/13 图浏览/独立 README）
+- [x] **华为云部署（10 分 · 阶段 5）**：已上线华为云 ECS（https://119.3.239.200/dp-voxlet/ ），配置 Nginx 80/443 HTTPS 与 `systemd` 开机自启
 - [x] **加分项拓展（最高 +15 分 · 拓展 1 + 拓展 2）**：完成 ELBO 错配修复 + 方差对齐缩放（NS3 反超原论文），以及 Assumption 1 探针 + 多句聚合攻击 + 严格 $2U$ DP-Pitch 组合机制
 - [x] **GitHub 开源文档（5 分）**：完善 `README.md`、6 篇完整一手实验日志与全量代码规范推送
-- [ ] **验收 PPT 与项目报告（30 分）**：制作 9 分钟线上验收 PPT（`slides/`，截止 **12.22**）并撰写最终项目报告（`report/`）
+- [x] **验收 PPT 与项目报告（30 分）**：完成 18 页验收 PPT（`slides/`）与最终项目报告（`report/`）

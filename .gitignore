@@ -33,8 +33,10 @@ tmp/
 !code/dpvc/examples/**/*.pt
 !code/dpvc/examples/**/*.wav
 !code/checkpoints_improved/*.pt
+!frontend/static/**/*.wav
 
-# IDE & OS
+# IDE, Office lockfiles & OS
+~$*
 .vscode/
 .idea/
 .DS_Store

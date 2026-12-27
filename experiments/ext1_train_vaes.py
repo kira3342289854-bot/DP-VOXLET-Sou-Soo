@@ -1,12 +1,4 @@
-"""
-Extension 1 (Part A): Train scale-aligned beta-DP-VAEs for NaturalSpeech 3 and OpenVoice,
-comparing latent distribution health against the official (ELBO-mismatched) checkpoints.
-
-Saves:
-- code/checkpoints_improved/ns3_improved_dpvae.pt
-- code/checkpoints_improved/openvoice_improved_dpvae.pt
-- experiments/results/ext1_vae_training_summary.json
-"""
+"""Train scale-aligned beta-DP-VAE checkpoints for NaturalSpeech 3 and OpenVoice v2."""
 
 from __future__ import annotations
 

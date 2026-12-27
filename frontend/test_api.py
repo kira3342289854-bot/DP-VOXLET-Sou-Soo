@@ -1,8 +1,4 @@
-"""
-End-to-end automated smoke test for the DP-VOXLET FastAPI server & Web UI.
-Tests HTML page, health/modes/presets/gallery/privacy endpoints, and real audio
-anonymization + acoustic analysis across all 4 modes.
-"""
+"""End-to-end API smoke test for the DP-VOXLET FastAPI server."""
 
 from __future__ import annotations
 

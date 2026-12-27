@@ -1,25 +1,4 @@
-"""
-DP-VOXLET Interactive Web Application & Standard REST API (FastAPI).
-
-Features:
-- 4 selectable anonymization modes:
-    1. ns3_ext1          : NaturalSpeech 3 + Improved beta-DP-VAE + Variance Shrinkage (Recommended)
-    2. ns3_ext1_dppitch  : NS3 + Ext1 + PyWORLD DP-Pitch (High-security anti-multi-utterance mode)
-    3. openvoice_official: Paper primary baseline (OpenVoice v2 + Official DP-VAE)
-    4. ns3_official      : Control group (Official NS3 with hard-clamp bug for before/after demo)
-- Arbitrary wild audio upload (.wav/.mp3/.m4a/.flac/.ogg/.webm) + browser mic recording + built-in presets
-- Real-time privacy math: sigma <-> mu_paper <-> strict-2U mu_total <-> EER lower bound Phi(-mu/2)
-- Optional real-time acoustic verification:
-    * Independent SpeechBrain ECAPA-TDNN speaker cosine similarity (before vs after)
-    * PyWORLD F0 pitch register shift & Log-F0 prosody contour correlation
-    * faster-whisper ASR transcription comparison
-    * 2x2 Waveform + F0 + Log-Mel Spectrogram comparison figure (reusing visualize_cases.py)
-- Built-in Benchmark & Extension Figure Gallery serving all 14 project plots
-- CPU/GPU adaptive lazy loading with thread lock (safe for both RTX 4060 & Huawei Cloud CPU ECS)
-
-Run locally:
-    uvicorn server:app --app-dir frontend --host 0.0.0.0 --port 8000
-"""
+"""DP-VOXLET FastAPI web service and REST API for speaker anonymization."""
 
 from __future__ import annotations
 
@@ -80,36 +59,36 @@ from visualize_cases import compute_prosody_metrics, plot_pair_comparison
 
 MODE_CATALOG: Dict[str, Dict[str, Any]] = {
     "ns3_ext1": {
-        "name": "NS3 + 拓展1 改进版（推荐·高清强隐私）",
+        "name": "NS3 + 改进一（ELBO 修正 + 方差匹配缩放）",
         "short_name": "NS3 + Ext1 (Ours)",
         "backend": "naturalspeech3",
         "uses_dppitch": False,
         "badge": "推荐",
-        "desc": "修复 ELBO 尺度错配重训 β-DP-VAE + 保隐私方差对齐后处理（撞墙率 0%，WER ~6%，O-A EER ~34%，速度最快）",
+        "desc": "统一 ELBO 损失尺度重训 β-DP-VAE + 先验方差匹配线性缩放（边界截断比例 0%，WER ~5.8%，A-A EER 39.0%）",
     },
     "ns3_ext1_dppitch": {
-        "name": "NS3 + 拓展1 + DP-Pitch（高安全·防多句关联）",
+        "name": "NS3 + 改进一 + DP-Pitch（含基频差分隐私扰动）",
         "short_name": "NS3 + Ext1 + DP-Pitch",
         "backend": "naturalspeech3",
         "uses_dppitch": True,
-        "badge": "双重DP",
-        "desc": "叠加 PyWORLD 严格 2U 敏感度基频扰动，满足 μ_total=√(μ_S²+μ_F0²) 组合证明，强抗多句聚合攻击",
+        "badge": "组合DP",
+        "desc": "前置半音尺度基频高斯差分隐私平移，满足修正 2U 口径下的 μ_total = √(μ_S² + μ_F0²) 组合预算",
     },
     "openvoice_official": {
-        "name": "OpenVoice v2 官方基线（论文主实验）",
+        "name": "OpenVoice v2 官方基线（原论文主实验）",
         "short_name": "OpenVoice Official",
         "backend": "openvoice",
         "uses_dppitch": False,
         "badge": "论文基线",
-        "desc": "论文 Figure 3 主实验底座，输出 22.05 kHz 高清音频（已修复权重 404 与 <5s 短音频崩溃 Bug）",
+        "desc": "原论文 Figure 3 主实验模型，输出 22.05 kHz 音频（已修复权重下载失效与短音频静音切分问题）",
     },
     "ns3_official": {
-        "name": "NS3 官方原版（反面对照·演示74%拍外墙）",
+        "name": "NS3 官方原版（未修改对照）",
         "short_name": "NS3 Official (Control)",
         "backend": "naturalspeech3",
         "uses_dppitch": False,
         "badge": "对照组",
-        "desc": "保留官方原版 ELBO 错配权重与硬截断补丁，用于现场直观对比“加噪后听不清 vs 拓展1彻底修复”",
+        "desc": "保留官方原版权重与 ±1 区间硬截断，用于对比改进前后的合成音质差异",
     },
 }
 
@@ -117,80 +96,80 @@ GALLERY_ITEMS: List[Dict[str, str]] = [
     {
         "file": "figure1_eer_lower_bound.png",
         "category": "核心复现",
-        "title": "Figure 1 复现：μ-GDP 理论权衡曲线与精确 EER 下界",
-        "caption": "严格推导解析解 EER_min(μ) = Φ(-μ/2)，覆盖 μ ∈ {0, 0.5, 1, 2, 5}。",
+        "title": "Figure 1 复现：μ-GDP 错误率权衡曲线与理论 EER 下界",
+        "caption": "理论下界 EER_min(μ) = Φ(-μ/2)，覆盖 μ ∈ {0, 0.5, 1, 2, 5}。",
     },
     {
         "file": "figure3_eer_wer_reproduction.png",
         "category": "核心复现",
         "title": "Figure 3 复现：OpenVoice v2 在 200 条 LibriSpeech 上的 EER 与 WER",
-        "caption": "EER 从 1.32% 跃升至 36.44%，WER 仅微增 +1.24%；高 σ 区间低于理论下界暴露 Assumption 1 泄漏。",
+        "caption": "A-A EER 从 1.32% 提升至 36.44%，WER 保持在 5.62%–7.16%。",
     },
     {
         "file": "ablation_comparison.png",
         "category": "核心复现",
-        "title": "三模式核心消融实验：DP-VAE 与 L∞ 截断不可或缺",
-        "caption": "σ=5 时完整 DP-VOXLET WER 仅 8.0%，去截断暴涨至 42.4%，无 VAE 直接加噪崩溃至 100.2%（57% 静默）。",
+        "title": "模块消融实验：6 维 DP-VAE 与区间截断对比",
+        "caption": "σ=5 时完整 DP-VOXLET WER 为 8.0%，去除截断升至 42.4%，去除 VAE 直接加噪恶化至 100.2%。",
     },
     {
         "file": "tsne_embedding_manifold.png",
         "category": "可视化分析",
-        "title": "双视角嵌入流形图：ECAPA t-SNE 团簇打散 + 256 维 PCA 流形包络",
-        "caption": "DP-VAE 输出（均值范数 8.0）紧贴合法流形（12.3），而无 VAE 直接加噪（范数 800）完全飞出有效区域。",
+        "title": "声纹嵌入分布对比：ECAPA-TDNN t-SNE 投影与 256 维 PCA 分布",
+        "caption": "匿名化后同一说话人嵌入被均匀打散，且解码向量保持在正常嵌入范数范围内。",
     },
     {
         "file": "similarity_distribution_and_roc.png",
         "category": "可视化分析",
-        "title": "19,900 验证对余弦双峰坍缩与实证 Type I/II 权衡曲线",
-        "caption": "同人/异人余弦双峰从完全分离（0.68 vs 0.09）坍缩为高度重叠（0.33 vs 0.23）。",
+        "title": "19,900 组验证对余弦相似度分布与实测 FAR-FRR 曲线",
+        "caption": "同说话人与异说话人余弦相似度均值由（0.68 vs 0.09）变为（0.33 vs 0.23）。",
     },
     {
         "file": "case_waveform_mel_f0.png",
         "category": "可视化分析",
-        "title": "Case 2 四条件波形 + PyWORLD 基频 F0 + Log-Mel 频谱图",
-        "caption": "σ=1/5 下音高平移且语调相关性 r=0.80~0.96、WER=0%，而无 VAE 直接加噪彻底退化为宽带噪音。",
+        "title": "单句个案波形、PyWORLD 基频轨迹与对数梅尔频谱对比",
+        "caption": "σ=1/5 下音高发生平移且保持语调起伏相关性（r=0.80–0.96），无 VAE 直接加噪退化为宽带噪声。",
     },
     {
         "file": "backbone_openvoice_vs_ns3.png",
-        "category": "拓展1 (线1)",
-        "title": "跨底座问题发现：NS3 隐私高达 45.6% 但加噪后 WER 崩坏至 31%",
-        "caption": "对比 OpenVoice 与官方 NS3，揭示离散解耦高隐私与隐空间失配崩坏之间的尖锐矛盾。",
+        "category": "改进一",
+        "title": "迁移至 NaturalSpeech 3 的失真现象对比",
+        "caption": "官方原版 NS3 在 σ≥2 时词错误率升至 26.4%–31.0%，对比 OpenVoice v2 基线。",
     },
     {
         "file": "ext1_latent_diagnosis.png",
-        "category": "拓展1 (线1)",
-        "title": "拓展 1 机理铁证：72.2% 维度拍死在外墙 vs 0.0% 平滑标准正态",
-        "caption": "修复 ELBO .sum()/.mean() 错配并引入方差对齐缩放后，撞墙率归零，解码范数精准贴回 6.08±0.13 球壳。",
+        "category": "改进一",
+        "title": "改进一潜空间分布统计：官方硬截断边界聚集 vs 方差匹配线性缩放",
+        "caption": "修正 ELBO 尺度并采用线性缩放后，边界截断比例降至 0.0%，解码向量范数恢复至 5.99±0.08。",
     },
     {
         "file": "ext1_ns3_4way_ablation.png",
-        "category": "拓展1 (线1)",
-        "title": "拓展 1 四组控制变量验证：NS3 WER 暴降 5 倍（31.0% → 5.8~6.1%）",
-        "caption": "单因子拆解 Fix-1 与 Fix-2 各自贡献，双修完整版兼得 0% 撞墙、极稳 WER 与高 EER。",
+        "category": "改进一",
+        "title": "改进一四组控制变量消融：NaturalSpeech 3 词错误率降至 5.79%",
+        "caption": "分别测试仅修正 ELBO 损失、仅使用线性缩放与两项同时启用的效果对比。",
     },
     {
         "file": "ext1_dual_backbone_pareto.png",
-        "category": "拓展1 (线1)",
-        "title": "拓展 1 帕累托前沿：修复后的 NS3 双维反超原论文 OpenVoice",
-        "caption": "绿色菱形在隐私（尤其 O-A EER +12.6%）与清晰度（WER 低 1~2%）上全面支配原论文主系统。",
+        "category": "改进一",
+        "title": "改进一 EER–WER 权衡曲线：改进后 NS3 与原论文 OpenVoice v2 对比",
+        "caption": "在 σ∈[1,10] 范围内，改进后的 NS3 同时取得更低的 WER 与更高的 EER。",
     },
     {
         "file": "ext2_assumption1_leakage_probe.png",
-        "category": "拓展2 (线2)",
-        "title": "拓展 2 诊断：纯韵律探针与多句聚合攻击（K=5 击穿 OpenVoice 至 4.67%）",
-        "caption": "5 句聚合攻击把原论文 OpenVoice EER 砸到 4.67%，而 NS3+Ext1+DP-Pitch 保持 13.67%（近 3× 抗攻击）。",
+        "category": "改进二",
+        "title": "改进二问题分析：基频统计特征分类准确率与多句平均验证 EER",
+        "caption": "5 句嵌入平均验证下 OpenVoice 原版 EER 降至 4.67%，结合 DP-Pitch 后提升至 13.67%。",
     },
     {
         "file": "ext2_progressive_evolution.png",
-        "category": "拓展2 (线2)",
-        "title": "拓展 2 递进演化：官方原版 → +拓展 1 → +拓展 2 (DP-Pitch)",
-        "caption": "NS3+Ext1+DP-Pitch 单句 EER 站稳 40.7%，覆盖 σ=1,2,5 严格 2U 组合理论下界。",
+        "category": "改进二",
+        "title": "改进二各配置指标对比：官方原版、改进一与改进一 + DP-Pitch",
+        "caption": "NS3 + 改进一 + DP-Pitch 单句 EER 达 40.71%，满足修正 2U 组合理论下界（38.86%）。",
     },
     {
         "file": "ext2_pareto_final.png",
-        "category": "拓展2 (线2)",
-        "title": "终极双视角帕累托前沿：A-A 与 O-A 隐私 vs WER 全景对比",
-        "caption": "完整呈现 5 套系统在通用高清模式与高安全抗关联模式下的最优工作点。",
+        "category": "改进二",
+        "title": "五种配置在同域（A-A）与跨域（O-A）验证下的 EER–WER 对比",
+        "caption": "汇总对比不同系统配置在单句隐私与语音可懂度上的权衡表现。",
     },
 ]
 

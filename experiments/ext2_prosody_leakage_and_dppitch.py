@@ -1,21 +1,4 @@
-"""
-Extension 2 (Line 2): Quantifying Assumption 1 Prosody Leakage & Progressive DP-Pitch Defense.
-
-Experiments on the exact 100 LibriSpeech test-clean utterances (10 speakers x 10 utts):
-1. Assumption 1 Leakage Probe:
-   - Pure-prosody 6-feature speaker classifier (5-fold CV, random chance = 10.0%) on Original,
-     OpenVoice Official, NS3+Ext1, OpenVoice+DP-Pitch, NS3+Ext1+DP-Pitch (at sigma=5.0).
-   - Multi-utterance aggregation attack (K = 1, 2, 3, 5 utterances averaged per speaker) on ECAPA-TDNN.
-2. Progressive Controlled Evaluation across sigma in {1.0, 2.0, 5.0, 10.0} (mu_pitch_strict = 0.4):
-   - OpenVoice Official          -> OpenVoice Official + DP-Pitch
-   - NS3 Official -> NS3 + Ext1  -> NS3 + Ext1 + DP-Pitch
-   with exact strict-2U mu-GDP composition: mu_total = sqrt(mu_timbre_strict^2 + mu_pitch_strict^2).
-3. Publication Figures & Side-by-Side Listening Pairs:
-   - experiments/figures/ext2_assumption1_leakage_probe.png
-   - experiments/figures/ext2_progressive_evolution.png
-   - experiments/figures/ext2_pareto_final.png
-   - outputs/ext2_listening_pairs/
-"""
+"""F0 classification accuracy, multi-utterance embedding averaging, and DP-Pitch evaluation."""
 
 from __future__ import annotations
 

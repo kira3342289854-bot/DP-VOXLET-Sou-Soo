@@ -1,13 +1,4 @@
-"""
-Unified DP-VOXLET inference engine and CLI for wild audio speaker anonymization.
-
-Supports:
-- Both OpenVoice v2 (paper primary backbone) and NaturalSpeech 3 FACodec v2
-- Arbitrary wild audio formats (.wav, .mp3, .m4a, .flac, .ogg, .webm) via ffmpeg/pydub
-- Privacy budget conversion: noise_level (sigma) <-> mu-GDP <-> theoretical EER lower bound
-- Ablation modes (dp_voxlet / direct_noise / no_clamp) for Phase 2 experiments
-- Reusable Python API for evaluation scripts (Phase 2/3) and Web frontend (Phase 4/5)
-"""
+"""Command-line speaker anonymization interface for OpenVoice v2 and NaturalSpeech 3."""
 
 from __future__ import annotations
 

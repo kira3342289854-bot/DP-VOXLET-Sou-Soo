@@ -1,24 +1,4 @@
-"""
-Improved DP-VAE & Privacy-Preserving Variance-Aligned Post-Processing for DP-VOXLET.
-
-Addresses two root-cause bugs found in upstream uvm-plaid/dpvc:
-1. ELBO scale mismatch in training:
-   Upstream `utils.py` summed recon MSE over (B * 256) while `model_embedding_vae.py` averaged
-   KL over (B * 6), under-weighting KL by ~1,536x and causing posterior collapse & latent drift.
-   We align both terms to standard per-sample ELBO:
-     L_recon = mean_b( sum_d (x - x_hat)^2 )
-     L_kl    = mean_b( -0.5 * sum_k (1 + logvar - mu^2 - exp(logvar)) )
-     L       = L_recon + beta * L_kl
-2. Boundary/hypercube-corner saturation in post-processing:
-   Upstream `L2clip(2U) + clamp(-post, +post)` smashes 25% (OpenVoice) to 72.2% (NaturalSpeech 3)
-   of latent coordinates onto the boundary walls +-post at sigma >= 1.
-   We replace hard box clamping with exact Variance-Aligned Gaussian Shrinkage:
-     z_hat = z_tilde * sqrt(v_0 / (v_0 + (U * sigma)^2))
-   plus an optional gentle spherical soft-cap at high radius (p99.5 of chi_d) and public
-   output-norm shell clamping. All parameters (U, v_0, R_max, norm_bounds) are public constants
-   derived from training data, so by f-DP / mu-GDP Post-Processing Immunity, the exact formal
-   mu-speaker differential privacy guarantee is 100% preserved with ZERO privacy loss.
-"""
+"""Scale-aligned beta-DP-VAE and prior-variance-matched linear post-processing."""
 
 from __future__ import annotations
 

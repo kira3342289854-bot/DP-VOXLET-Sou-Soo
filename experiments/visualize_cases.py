@@ -1,14 +1,4 @@
-"""
-Phase 3: Case Visualization & Result Analysis for DP-VOXLET.
-
-Generates publication-quality figures (for report, 9-min PPT, and Phase 4 frontend):
-1. case_waveform_mel_f0.png          : Waveform + Voiced F0 Pitch + Log-Mel Spectrogram comparison
-2. tsne_embedding_manifold.png       : ECAPA-TDNN speaker scattering (t-SNE) + 256-d manifold constraint (PCA)
-3. similarity_distribution_and_roc.png : Same/Diff speaker cosine histograms + DET/EER curves
-4. phase3_case_studies.csv / .json   : Detailed 4-case study (gender/pitch diversity, cosine, F0 corr, ASR)
-
-Also exports `plot_pair_comparison` and `compute_prosody_metrics` for direct reuse in Phase 4 frontend!
-"""
+"""Generate t-SNE, similarity distribution, and single-utterance waveform/F0/Mel plots."""
 
 from __future__ import annotations
 

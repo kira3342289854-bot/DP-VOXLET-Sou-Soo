@@ -1,18 +1,4 @@
-"""
-Differentially Private Pitch-Register Perturbation (DP-Pitch) for DP-VOXLET Extension 2.
-
-Addresses Assumption 1 violation (residual speaker pitch / prosody leakage through the
-semantic/prosody content channel C) AND corrects the strict 2U sensitivity accounting:
-- Extracts scalar speaker pitch register p(x) = 12 * log2(median_F0 / ref_hz) in semitones.
-- Clips p(x) to [-U_f0, +U_f0] => strict worst-case L2 sensitivity Delta_f0 = 2 * U_f0.
-- Applies exact mu_f0-GDP Gaussian mechanism: p_tilde = p_clipped + N(0, (2*U_f0 / mu_f0)^2).
-- Applies deterministic variance-aligned shrinkage & natural-range clamping (zero privacy
-  loss by f-DP post-processing immunity) to obtain private target register p_hat.
-- Shifts utterance F0 multiplicatively by 2^((p_hat - p(x)) / 12) via PyWORLD vocoder
-  (preserving relative intonation contour and intelligibility) BEFORE VC timbre anonymization.
-- Joint mechanism (Timbre DP-VAE + DP-Pitch) satisfies exact mu-GDP composition:
-    mu_total = sqrt(mu_timbre^2 + mu_pitch^2),  EER_min = Phi(-mu_total / 2).
-"""
+"""Semitone-domain Gaussian differentially private F0 pitch shift (DP-Pitch)."""
 
 from __future__ import annotations
 

@@ -1,13 +1,4 @@
-"""
-Phase 2 Quantitative Evaluation Pipeline for DP-VOXLET:
-1. Prepares a deterministic LibriSpeech test-clean subset (20 speakers x 10 utts = 200 clips).
-2. Evaluates Privacy (EER via independent WavLM-Base+-SV speaker verification model)
-   and Utility (WER via faster-whisper base.en + jiwer) across:
-   - Main Reproduction (Paper Fig. 3): OpenVoice v2, sigma in {0, 0.5, 1, 2, 5, 10}
-   - Core Ablation (Paper Sec. 3): dp_voxlet vs no_clamp vs direct_noise at sigma in {1, 2, 5}
-   - Cross-Backbone Comparison: NaturalSpeech 3 (FACodec v2) across sigma in {0, 0.5, 1, 2, 5, 10}
-3. Saves structured CSV/JSON tables, embeddings for Phase 3 t-SNE visualization, and publication plots.
-"""
+"""LibriSpeech test-clean EER and WER evaluation and ablation experiments for DP-VOXLET."""
 
 from __future__ import annotations
 

@@ -1,13 +1,4 @@
-"""
-Reproduce DP-VOXLET Paper Figure 1:
-Theoretical Type-I vs Type-II error trade-off curves under mu-Gaussian Differential Privacy
-and exact EER lower bounds EER_min(mu) = Phi(-mu / 2).
-
-Outputs:
-- experiments/figures/figure1_eer_lower_bound.png
-- experiments/results/figure1_theory_bounds.csv
-- experiments/results/figure1_theory_bounds.json
-"""
+"""Plot mu-GDP Type-I/II error trade-off curves and theoretical EER lower bounds."""
 
 from __future__ import annotations
 

@@ -1,17 +1,4 @@
-"""
-Pre-download, verify, and optionally bundle all model weights for DP-VOXLET.
-
-Supports BOTH:
-  1. HuggingFace Hub (with automatic `hf-mirror.com` domestic mirror support)
-  2. Direct GitHub Releases pre-packaged archive fallback (`v1.0-weights`)
-
-Usage:
-  # Recommended one-command setup (uses hf-mirror.com in mainland China, falls back to GitHub Releases)
-  python deploy/download_weights.py --china-mirror
-
-  # Download directly from our GitHub Releases v1.0-weights cloud bundle
-  python deploy/download_weights.py --from-release
-"""
+"""Download and verify pretrained model weights for DP-VOXLET."""
 
 from __future__ import annotations
 

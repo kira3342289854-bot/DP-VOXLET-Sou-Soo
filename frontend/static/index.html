@@ -638,7 +638,7 @@
               <tr>
                 <td class="mono" style="white-space:nowrap;"><strong>POST /dp/api/anonymize</strong></td>
                 <td><code>audio</code> 文件或 <code>preset_id</code>、<code>mode</code>、<code>sigma</code>、<code>mu_pitch</code>、<code>run_analysis</code></td>
-                <td>匿名化音频链接、撞墙率、EER 下界、ECAPA / F0 / 转写与声谱图</td>
+                <td>匿名化音频链接、边界截断率、EER 下界、ECAPA / F0 / 转写与声谱图</td>
               </tr>
               <tr>
                 <td class="mono" style="white-space:nowrap;"><strong>GET /dp/api/privacy-info</strong></td>
@@ -706,19 +706,19 @@
           </section>
 
           <section class="readme-sec" id="rm-2">
-            <h2>2. 问题发现与两项拓展</h2>
+            <h2>2. 问题发现与两项改进</h2>
             <ul class="readme-list">
-              <li><strong>问题一（官方 NS3 隐空间撞墙崩坏）：</strong>官方 NaturalSpeech 3 实现存在 ELBO 重建项与 KL 项求和/平均错配，以及解码阶段先验方差失配。加噪后 74.3% 的隐变量被拍死在截断边界上，合成语音严重机械失真，词错率 WER 高达 31.02%。</li>
-              <li><strong>拓展 1（双修复）：</strong>修正 ELBO 尺度并加入方差对齐缩放后，撞墙率降至 0.0%，WER 由 31.02% 降至 6.10%，同域与跨域隐私表现均反超原论文 OpenVoice v2 主系统。</li>
-              <li><strong>问题二（多句聚合韵律泄露）：</strong>原论文只保护静态音色而未保护基频韵律，攻击者聚合同一人 5 句匿名音频后，OpenVoice v2 的 EER 从 36.4% 跌至 4.67%。</li>
-              <li><strong>拓展 2（DP-Pitch 与严格 2U 下界）：</strong>对基频曲线增加独立隐私预算 μ_F0，补全严格 2U 组合理论下界，5 句聚合 EER 提升至 13.67%（近 3 倍抗关联能力）。</li>
+              <li><strong>问题一（官方 NS3 潜空间分布偏离与截断失真）：</strong>官方 NaturalSpeech 3 训练代码中存在 ELBO 重构项与 KL 项求和/平均尺度不一致，加噪后直接进行 ±1 区间硬截断导致 73.3%–74.3% 的潜变量分量处于截断边界，合成语音词错率升至 26.43%–30.97%。</li>
+              <li><strong>改进一（ELBO 尺度修正与方差匹配缩放）：</strong>统一 ELBO 损失尺度重新训练 VAE 并采用先验方差匹配线性缩放后，边界截断比例降至 0.0%，WER 降至 5.79%–6.09%，同域与跨域 EER 均优于原论文 OpenVoice v2 基线。</li>
+              <li><strong>问题二（敏感度偏差与多句平均验证下的隐私下降）：</strong>原论文以球半径 U 代替直径 2U 计算敏感度，且未处理基频音高特征；当对同一人 5 句匿名语音提取嵌入取平均后，OpenVoice v2 的 EER 从 34.24% 下降至 4.67%。</li>
+              <li><strong>改进二（DP-Pitch 与修正 2U 下界）：</strong>在编码前增加半音尺度基频高斯差分隐私扰动（μ_F0），采用修正后的 2U 组合理论下界，将 3 句与 5 句平均验证 EER 分别提高至 26.67% 与 13.67%。</li>
             </ul>
           </section>
 
           <section class="readme-sec" id="rm-3">
             <h2>3. 在线处理参数说明</h2>
             <ul class="readme-list">
-              <li><strong>模型版本：</strong>日常使用推荐「NS3 + 拓展 1 修复版」；需要更强抗多句关联可选「NS3 + 拓展 1 + DP-Pitch」；「NS3 原版」用于直观听出未修复前的撞墙失真。</li>
+              <li><strong>模型版本：</strong>日常测试推荐「NS3 + 改进一」；测试多句基频保护可选「NS3 + 改进一 + DP-Pitch」；「NS3 官方原版」用于对比改进前的截断失真现象。</li>
               <li><strong>音色噪声 σ：</strong>控制高斯噪声标准差，σ 越大隐私越强、EER 理论下界越高（常用值 2.0 至 5.0）。</li>
               <li><strong>基频预算 μ_F0：</strong>仅在 DP-Pitch 模式下生效，越小代表基频扰动越强。</li>
               <li><strong>耗时参考：</strong>云端当前为纯 CPU 推理。取消勾选「同时计算声纹相似度、转写与声谱图」约 10 至 15 秒返回音频；勾选后会额外运行 ECAPA-TDNN、PyWORLD 与 Whisper 转写，耗时约 25 至 55 秒。</li>

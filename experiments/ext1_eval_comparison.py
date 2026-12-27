@@ -1,26 +1,4 @@
-"""
-Extension 1 (Part B): Controlled 4-Way Quantitative Evaluation & Publication Figures.
-
-Evaluates on the EXACT same 100 LibriSpeech test-clean utterances (10 speakers x 10 utts)
-from Phase 2 using independent SpeechBrain ECAPA-TDNN (EER) and faster-whisper base.en (WER):
-
-NaturalSpeech 3 (4-way controlled ablation across sigma in {0, 0.5, 1, 2, 5, 10}):
-  1. ns3_official    : Official broken-Loss VAE + Official hard L2(2U)+clamp(+-1)
-  2. ns3_fix2_only   : Official broken-Loss VAE + Our Variance-Aligned Shrinkage
-  3. ns3_fix1_only   : Our Retrained beta-DP-VAE + Official hard L2(2U)+clamp(+-1)
-  4. ns3_ours_full   : Our Retrained beta-DP-VAE + Our Variance-Aligned Shrinkage
-
-OpenVoice v2 (cross-backbone verification across sigma in {0, 0.5, 1, 2, 5, 10}):
-  5. ov_official     : Official DP-VOXLET (computed on identical 100-utt subset)
-  6. ov_ours_full    : Our Retrained beta-DP-VAE + Our Variance-Aligned Shrinkage (unified U=3.0)
-
-Generates:
-- experiments/results/ext1_controlled_eval.csv / .json
-- experiments/figures/ext1_latent_diagnosis.png
-- experiments/figures/ext1_ns3_4way_ablation.png
-- experiments/figures/ext1_dual_backbone_pareto.png
-- outputs/ext1_listening_pairs/ (side-by-side before/after demo WAVs)
-"""
+"""Controlled 2x2 ablation and EER-WER evaluation on NaturalSpeech 3 and OpenVoice v2."""
 
 from __future__ import annotations
 

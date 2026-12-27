@@ -22,9 +22,9 @@ import librosa
 import numpy as np
 import soundfile as sf
 import torch
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 warnings.filterwarnings("ignore")
@@ -420,14 +420,19 @@ def api_figure_file(filename: str):
 
 @app.get("/api/jobs/{job_id}/{artifact}")
 def api_job_artifact(job_id: str, artifact: str):
-    if artifact not in ("original.wav", "anonymized.wav", "comparison.png"):
+    if artifact not in ("original.wav", "anonymized.wav", "comparison.png", "report.json"):
         raise HTTPException(status_code=400, detail="Invalid artifact")
     if not job_id.isalnum():
         raise HTTPException(status_code=400, detail="Invalid job_id")
     path = JOBS_DIR / job_id / artifact
     if not path.exists():
         raise HTTPException(status_code=404, detail="Artifact not found")
-    media = "image/png" if artifact.endswith(".png") else "audio/wav"
+    if artifact.endswith(".png"):
+        media = "image/png"
+    elif artifact.endswith(".json"):
+        media = "application/json"
+    else:
+        media = "audio/wav"
     return FileResponse(str(path), media_type=media)
 
 
@@ -585,7 +590,93 @@ async def api_anonymize(
     }
 
 
+@app.post("/process")
+async def api_platform_process(
+    request: Request,
+    input_audio: Optional[UploadFile] = File(default=None),
+    method_id: str = Form(default="n007_dp_voxlet"),
+    parameters: str = Form(default="{}"),
+):
+    """Unified course frontend adapter endpoint (lym-lab/algorithm_research_frontend contract)."""
+    import json as _json
+
+    if input_audio is None or not input_audio.filename:
+        return JSONResponse(status_code=400, content={"error": "请上传待匿名化的原始语音文件。"})
+    try:
+        params = _json.loads(parameters) if parameters else {}
+        if not isinstance(params, dict):
+            raise ValueError("parameters must be a JSON object")
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"error": f"参数 JSON 解析失败：{exc}"})
+
+    mode = str(params.get("mode", "ns3_ext1"))
+    try:
+        sigma = float(params.get("sigma", 5.0))
+        mu_pitch = float(params.get("mu_pitch", 0.4))
+    except (TypeError, ValueError):
+        return JSONResponse(status_code=400, content={"error": "数值参数 sigma 或 mu_pitch 格式无效。"})
+    seed_val = params.get("seed", 42)
+    seed_str = str(int(seed_val)) if seed_val is not None and str(seed_val).strip() != "" else None
+    run_analysis = bool(params.get("run_analysis", True))
+
+    try:
+        res = await api_anonymize(
+            audio=input_audio,
+            preset_id=None,
+            mode=mode,
+            sigma=sigma,
+            mu_pitch=mu_pitch,
+            seed=seed_str,
+            run_analysis=run_analysis,
+        )
+    except HTTPException as exc:
+        return JSONResponse(status_code=exc.status_code, content={"error": str(exc.detail)})
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"error": f"匿名化处理失败：{exc}"})
+
+    job_id = res["job_id"]
+    report_path = JOBS_DIR / job_id / "report.json"
+    report_path.write_text(_json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    base = str(request.base_url).rstrip("/")
+    artifacts = [
+        {
+            "kind": "audio",
+            "label": f"匿名化语音（{MODE_CATALOG[mode]['short_name']}, σ={sigma:g}）",
+            "filename": f"dp_voxlet_{mode}_sigma{sigma:g}.wav",
+            "url": f"{base}{res['anonymized_audio_url']}",
+        }
+    ]
+    ana = res.get("analysis") or {}
+    if ana.get("enabled") and ana.get("comparison_plot_url"):
+        artifacts.append({
+            "kind": "image",
+            "label": "波形、PyWORLD 基频轨迹与对数梅尔谱对比图",
+            "filename": f"dp_voxlet_{mode}_comparison.png",
+            "url": f"{base}{ana['comparison_plot_url']}",
+        })
+    artifacts.append({
+        "kind": "json",
+        "label": "隐私参数、理论 EER 下界与声学指标报告",
+        "filename": f"dp_voxlet_{mode}_report.json",
+        "url": f"{base}/api/jobs/{job_id}/report.json",
+    })
+
+    eer_lb = res["privacy"]["strict_2u_eer_lower_bound_pct"]
+    msg = f"DP-VOXLET 匿名化完成（耗时 {res['inference_time_sec']}s，修正 2U 理论 EER 下界 {eer_lb}%）"
+    if ana.get("enabled") and ana.get("ecapa_cosine_similarity") is not None:
+        msg += f"，原声与匿名语音 ECAPA 余弦相似度 {ana['ecapa_cosine_similarity']:.3f}。"
+    else:
+        msg += "。"
+    return {"message": msg, "artifacts": artifacts}
+
+
 if __name__ == "__main__":
+    import argparse
     import uvicorn
-    port = int(os.getenv("PORT", "8000"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+
+    parser = argparse.ArgumentParser(description="DP-VOXLET FastAPI Server")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=int(os.getenv("PORT", "8000")))
+    args = parser.parse_args()
+    uvicorn.run(app, host=args.host, port=args.port)

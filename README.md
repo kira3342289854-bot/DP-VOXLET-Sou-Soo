@@ -46,7 +46,7 @@
 | **4. 接入系统前端** | **10 分** | 零外部 CDN 依赖的 FastAPI + 原生模块化前端（[`frontend/`](frontend/)），支持任意音频上传、浏览器麦克风 PCM 录音、4 模式切换、实时隐私下界解算、ECAPA 声纹打分与语谱可视化 |
 | **5. 整套模型部署至华为云平台** | **10 分** | 已常驻部署于华为云 ECS（https://119.3.239.200/dp-voxlet/ ），配置 Nginx SSL/TLS HTTPS 反向代理与 `systemd` 开机自启守护，附一键云部署脚本 [`deploy/`](deploy/) |
 | **6. 撰写规范 README 文档** | **5 分** | 本文档 + 6 篇完整实验日志 [`experiment_logs/`](experiment_logs/) + 云部署手册 [`deploy/README_HUAWEICLOUD.md`](deploy/README_HUAWEICLOUD.md) |
-| **7. 项目报告与 9 分钟汇报 PPT** | **30 分** | **26 页图文并茂项目研究报告** [`report/语音识别与合成大作业项目报告_双论文复现与深度拓展.pdf`](report/语音识别与合成大作业项目报告_双论文复现与深度拓展.pdf) + **27 页答辩 PPT 与 9 分钟讲稿** [`slides/`](slides/) |
+| **7. 项目报告与 9 分钟汇报 PPT** | **30 分** | **25 页图文并茂项目研究报告** [`report/语音识别与合成大作业项目报告_双论文复现与深度拓展.pdf`](report/语音识别与合成大作业项目报告_双论文复现与深度拓展.pdf) + **27 页答辩 PPT 与 9 分钟讲稿** [`slides/`](slides/) |
 | **加分项层级 1：发现真实场景下问题** | **+3 分** | ① 迁移至离散语音编解码模型 NaturalSpeech 3 后语音出现明显失真（WER 上升至 `26.43%–30.97%`）；② 同一说话人发布多句匿名语音（$K=5$）时经说话人嵌入均值聚合后等错误率明显下降（OpenVoice EER 降至 `4.67%`） |
 | **加分项层级 2：控制变量定量实验证明** | **+4 分** | ① 2,000 条真实嵌入潜空间分布统计证实 NS3 发生 `73.3%–74.3%` 截断边界聚集；② 基于 6 个基频统计特征的说话人分类实验证实剥离音色后仍有 `18%–20%` 身份识别率（随机猜测 `10%`） |
 | **加分项层级 3：挖掘失效背后的物理/数学机理** | **+3 分** | ① 源码审计定位 `dpvc/utils.py` 中 `.sum()/.mean()` 混用致 KL 正则隐式缩小 $1536\times$ 及区间硬截断引发的边界聚集；② 数学核查发现原文误以球半径 $U$ 代替直径 $2U$ 致全局敏感度低估两倍 |
@@ -160,6 +160,6 @@ python experiments/ext2_prosody_leakage_and_dppitch.py  # 拓展二：基频特�
 ├── frontend/                          # 零外部 CDN 的 FastAPI 后端、冷瓷极简交互前端与 test_api.py
 ├── deploy/                            # 一键权重拉取 download_weights.py 与华为云 HTTPS/systemd 套件
 ├── experiment_logs/                   # 01~06 全阶段一手实验与工程排坑记录
-├── report/                            # 正式定稿 26 页图文并茂项目研究报告（PDF + LaTeX + Markdown + figures/）
+├── report/                            # 正式定稿 25 页图文并茂项目研究报告（PDF + LaTeX + Markdown + figures/）
 └── slides/                            # 正式定稿 27 页验收答辩 PPT（PDF + PPTX + 9 分钟口播讲稿与问答库）
 ```

@@ -662,7 +662,7 @@ async def api_platform_process(
         "url": f"{base}/api/jobs/{job_id}/report.json",
     })
 
-    eer_lb = res["privacy"]["strict_2u_eer_lower_bound_pct"]
+    eer_lb = res["privacy"]["eer_lower_bound_strict2U_pct"]
     msg = f"DP-VOXLET 匿名化完成（耗时 {res['inference_time_sec']}s，修正 2U 理论 EER 下界 {eer_lb}%）"
     if ana.get("enabled") and ana.get("ecapa_cosine_similarity") is not None:
         msg += f"，原声与匿名语音 ECAPA 余弦相似度 {ana['ecapa_cosine_similarity']:.3f}。"

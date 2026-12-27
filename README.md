@@ -1,112 +1,86 @@
 # DP-VOXLET: Provable Speaker Anonymization — 课程复现、深度改进与全栈系统
 
-> 《语音识别与合成》课程大作业（**开源重点选题**；姐妹无源码项目见 [VSMask-v2-Sou-Soo](https://github.com/kira3342289854-bot/VSMask-v2-Sou-Soo)）  
-> 论文：**DP-VOXLET: Provable Speaker Anonymization for Disentangled Speech Representations**（`arXiv:2608.30969v1`）  
-> 官方参考仓库：`uvm-plaid/dpvc`（仅提供核心推理代码与两个预训练 VAE 权重，不含评测、可视化、前端与云部署）  
-> **华为云在线演示**：https://119.3.239.200/dp-voxlet/ （支持 HTTPS 浏览器录音与在线上传处理；Swagger 文档：https://119.3.239.200/dp/docs ；双项目入口：https://119.3.239.200/ ）
+> **《语音识别与合成》课程大作业**（**开源论文路线**；经助教确认合讲的姐妹**真非开源从零复现项目**见 👉 **[VSMask-v2-Sou-Soo](https://github.com/kira3342289854-bot/VSMask-v2-Sou-Soo)**）  
+> **原论文**：*DP-VOXLET: Provable Speaker Anonymization for Disentangled Speech Representations*（`arXiv:2608.30969`）  
+> **华为云 HTTPS 在线系统（24h 常驻，支持浏览器现场录音与野生音频上传）**：  
+> - **DP-VOXLET 独立站**：https://119.3.239.200/dp-voxlet/ （Swagger API：https://119.3.239.200/dp/docs ）  
+> - **双论文统一导航门户**：https://119.3.239.200/  
+> **模型权重云端发布页（GitHub Releases `v1.0-weights`）**：https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo/releases/tag/v1.0-weights
 
-本项目不仅完整复现了 DP-VOXLET 的双底座推理与理论/定量验证体系，还针对官方代码与论文理论假设中的深层缺陷，提出了 **两项系统级拓展改进（拓展 1 + 拓展 2）**，并构建了开箱即用的 **Web 交互前端 + 标准 REST API + 华为云一键部署套件**。
+本项目完整复现了 DP-VOXLET 的双底座推理与理论/定量验证体系，修复了官方仓库阻塞运行的工程缺陷，并遵循 **「问题发现与受控诊断 $\to$ 源码/公式机制改进 $\to$ 控制变量消融验证」** 闭环提出了 **两项深度拓展改进**，同时构建了零外部 CDN 依赖的 **Web 交互前端 + 标准 REST API + 华为云 HTTPS 常驻部署系统**。
 
 ---
 
-## 核心成果速览
+## 一、模型权重上传与云端下载声明（助教运行必读）
 
-### 1. 基础复现 + 双线深度拓展定量总表（LibriSpeech `test-clean` · ECAPA-TDNN + Whisper `base.en`）
+严格遵循课程大作业 PPT（Slide 4）*“提交至 GitHub 并确保可以运行，对应权重上传至云盘并在 README 里面声明链接”* 的要求，本项目全部模型权重采取 **「轻量自研权重随 Git 直接内置 + 大体积骨干权重托管于 GitHub Releases 云端存储与 HF 国内镜像一键拉取」** 双重保障：
 
-| 实验阶段 / 系统配置 | 评测规模 | $\sigma=1$ EER (A-A) ↑ | $\sigma=5$ EER (A-A) ↑ | $\sigma=5$ EER (O-A) ↑ | $\sigma=5$ WER ↓ | $K=5$ 聚合攻击 EER ↑ | 核心结论 |
+1. **已直接内置于 GitHub 仓库的权重（克隆即有，共 8.62 MB）**：
+   - `code/checkpoints_improved/ns3_improved_dpvae.pt`（2.16 MB，本文拓展一重训标准 $\beta$-DP-VAE · NS3 底座）
+   - `code/checkpoints_improved/openvoice_improved_dpvae.pt`（2.16 MB，本文拓展一重训标准 $\beta$-DP-VAE · OpenVoice 底座）
+   - `code/dpvc/dpvc/naturalspeech3_embedding_vae.pt` & `openvoice_embedding_vae.pt`（各 2.15 MB，原论文官方预训练 VAE）
+2. **大体积预训练骨干与评测模型权重（共 638.8 MB，已打包上传至 GitHub Releases `v1.0-weights` 云端存储）**：
+   - **一键自动下载与校验命令（推荐，内置国内 `hf-mirror.com` 与 GitHub Release 国内代理自动回退）**：
+     ```bash
+     python deploy/download_weights.py --china-mirror
+     # 或直接指定从本仓库 GitHub Releases 云端归档包拉取：
+     python deploy/download_weights.py --from-release --china-mirror
+     ```
+   - **云端权重包直链清单**（发布页：https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo/releases/tag/v1.0-weights ）：
+
+| 云端归档包 / 权重模块 | 体积 | 包含模型与放置说明 | 云端直接下载链接 |
+| :--- | :---: | :--- | :--- |
+| `dp_voxlet_openvoice_ecapa_vae.tar.gz` | ~195 MB | `OpenVoice v2` 音色转换器（125.2 MB）+ `SpeechBrain ECAPA-TDNN` 声纹验证器（84.9 MB）+ 4 个 `DP-VAE` 权重 | [点击下载 (GitHub Release)](https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo/releases/download/v1.0-weights/dp_voxlet_openvoice_ecapa_vae.tar.gz) |
+| `dp_voxlet_ns3_facodec_v2.tar.gz` | ~395 MB | `NaturalSpeech 3 FACodec v2` 离散解耦编解码器（`encoder` 16.3 MB + `decoder` 412.4 MB） | [点击下载 (GitHub Release)](https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo/releases/download/v1.0-weights/dp_voxlet_ns3_facodec_v2.tar.gz) |
+| `faster-whisper (base.en)` | ~145 MB | 词错率（WER）评测与前端实时转写模型（运行 `download_weights.py` 时经 `hf-mirror.com` 自动缓存） | 自动拉取 |
+
+---
+
+## 二、对照课程大作业 PPT 评分细则完成度矩阵（100 分 + 15 分加分项）
+
+| 课程评分模块（源自官方 PPT Slide 2–5） | 分值 | 本项目对应实现与交付物定位 |
+| :--- | :---: | :--- |
+| **1. 论文核心方法正确复现 + 野生音频输入输出** | **25 分** | 修复上游 AWS S3 404 死链与 `<5s` 短语音 VAD 崩溃；实现任意野生音频统一推理 CLI [`code/run_anonymize.py`](code/run_anonymize.py)（支持双底座、$\sigma \leftrightarrow \mu$ 换算与 3 种消融模式） |
+| **2. 实验结果验证** | **10 分** | 完整复现理论 EER 下界（Figure 1）、LibriSpeech 200 句 6 档噪声主实验（19,900 验证对）及 100 句三模式核心模块消融（[`experiments/evaluate_eer_wer.py`](experiments/evaluate_eer_wer.py)、[`experiments/results/`](experiments/results/)） |
+| **3. 案例可视化与结果分析** | **10 分** | 产出 13 幅 300-DPI 诊断与对比图（t-SNE 流形、余弦双峰与 ROC、PyWORLD 波形/基频/梅尔语谱四联图等，见 [`experiments/figures/`](experiments/figures/)）及男女声多模式对比试听样例 |
+| **4. 接入系统前端** | **10 分** | 零外部 CDN 依赖的 FastAPI + 原生模块化前端（[`frontend/`](frontend/)），支持任意音频上传、浏览器麦克风 PCM 录音、4 模式切换、实时隐私下界解算、ECAPA 声纹打分与语谱可视化 |
+| **5. 整套模型部署至华为云平台** | **10 分** | 已常驻部署于华为云 ECS（https://119.3.239.200/dp-voxlet/ ），配置 Nginx SSL/TLS HTTPS 反向代理与 `systemd` 开机自启守护，附一键云部署脚本 [`deploy/`](deploy/) |
+| **6. 撰写规范 README 文档** | **5 分** | 本文档 + 6 篇完整实验日志 [`experiment_logs/`](experiment_logs/) + 云部署手册 [`deploy/README_HUAWEICLOUD.md`](deploy/README_HUAWEICLOUD.md) |
+| **7. 项目报告与 9 分钟汇报 PPT** | **30 分** | **23 页图文并茂学术报告** [`report/语音识别与合成大作业项目报告_双论文复现与深度拓展.pdf`](report/语音识别与合成大作业项目报告_双论文复现与深度拓展.pdf) + **27 页答辩 PPT 与 9 分钟讲稿** [`slides/`](slides/) |
+| **加分项层级 1：发现真实场景下问题** | **+3 分** | ① 跨底座迁移至现代离散编解码器 NaturalSpeech 3 后语音严重失真（WER 飙升至 `26.43%–30.97%`）；② 同一说话人发布多句匿名语音（$K=5$）时被声纹均值聚合攻击击穿（OpenVoice EER 跌至 `4.67%`） |
+| **加分项层级 2：控制变量定量实验证明** | **+4 分** | ① 2,000 条真实嵌入潜空间分布统计证实 NS3 发生 `73.3%–74.3%` 边界饱和；② 训练 6 维纯基频分类探针证实剥离音色后仍有 `18%–20%` 身份识别率（随机猜测 `10%`） |
+| **加分项层级 3：挖掘失效背后的物理/数学机理** | **+3 分** | ① 源码审计定位 `dpvc/utils.py` 中 `.sum()/.mean()` 混用致 KL 正则隐式缩小 $1536\times$ 及超立方体顶点坍缩；② 数学审计发现原文误以球半径 $U$ 代替直径 $2U$ 致全局敏感度低估两倍 |
+| **加分项层级 4：提出并验证改进方案明显改善** | **+5 分** | ① **拓展一**：统一 $\beta$-ELBO 尺度重训 + 零隐私损耗方差对齐缩放，饱和率归零、NS3 WER 降至 **`5.79%`**，双维反超原版 OpenVoice；② **拓展二**：严格 $2U$ 口径前置半音域 **DP-Pitch** 正交组合，将 $K=3/5$ 多句聚合 EER 提升至 **`26.67% / 13.67%`**（近 $3\times$） |
+
+---
+
+## 三、核心实验结果速览
+
+### 1. 基础复现与两项拓展定量汇总（LibriSpeech `test-clean` · ECAPA-TDNN + Whisper `base.en`）
+
+| 实验配置 | 评测规模 | 边界饱和率 ↓ | $\sigma=5$ A-A EER ↑ | $\sigma=5$ O-A EER ↑ | $\sigma=5$ WER ↓ | $K=5$ 多句聚合 EER ↑ | 核心结论 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **原始音频（无保护）** | 200 条 | 1.32% | 1.32% | 1.32% | 5.83% | 0.00% | 基线清晰度与极易识别声纹 |
-| **原论文主系统：OpenVoice v2（官方）** | 200 条 | 33.42% | 36.44% | 22.28% | 7.16% | **4.67%** ⚠️ | 单句有效，但 $K=5$ 多句聚合直接击穿 |
-| **消融：去 $L_\infty$ 截断（OpenVoice）** | 100 条 | 36.68% | 35.12% | 23.09% | 42.44% | — | 验证截断对维持音质的关键作用 |
-| **消融：无 VAE 直接加噪（OpenVoice）** | 100 条 | 38.07% | 38.07% | 43.24% | 100.21% | — | 57% 空转写，退化为宽带噪音 |
-| **官方第二底座：NS3 FACodec（官方）** | 100 条 | 44.36% | 45.64% | 41.32% | **31.02%** ⚠️ | — | 74.3% 维度拍死外墙，音质崩坏不可用 |
-| **🚀 拓展 1：NS3 + 重训 $\beta$-DP-VAE + 方差缩放** | 100 条 | 38.01% | **39.56%** | **33.89%** | **6.10%** ✅ | 11.33% | 撞墙率 **0.0%**，WER 暴降 5 倍，双维反超原论文 OpenVoice |
-| **🛡️ 拓展 2：NS3 + 拓展 1 + 严格 $2U$ DP-Pitch** | 100 条 | **40.71%** | **40.71%** | **34.78%** | **9.5%~10.9%** | **13.67%** ✅ | 覆盖 $\sigma=1,2,5$ 严格 $2U$ 组合下界；$K=5$ 抗聚合近 **3×** 于原论文 |
+| 未匿名原始语音（Original） | 200 句 | — | 1.32% | 1.32% | 5.83% | — | 原始清晰度与声纹基线 |
+| 原论文主系统：OpenVoice v2（官方） | 200 句 | 26.17% | 34.48% | 20.05% | 7.16% | **4.67%** | 单句有效，$K=5$ 多句聚合防线瓦解 |
+| 消融一：去除 $\pm 1$ 区间截断（OpenVoice） | 100 句 | — | 47.40% | 38.88% | 42.42% | — | 离群噪声越界致音质恶化 |
+| 消融二：去除 6 维 VAE 直接加噪 | 100 句 | — | 51.18% | 45.78% | 100.24% | — | 57% 空转写，退化为电子杂音 |
+| NaturalSpeech 3（官方原版权重 + 硬截断） | 100 句 | **73.33%** | 44.02%* | 37.22%* | **26.43%** | — | KL 缩小 $1536\times$ + 顶点坍缩致严重削波失真 |
+| **拓展一：NS3 + ELBO 修复 + 方差对齐缩放** | 100 句 | **0.00%** | **39.00%** | **32.56%** | **5.79%** | 12.00% | **失真彻底消除，清晰度与匿名性全面反超 OpenVoice** |
+| **拓展二：NS3 + 拓展一 + 严格 $2U$ DP-Pitch** | 100 句 | **0.00%** | **40.71%** | **34.78%** | **9.79%** | **13.67%** | **严格满足 $2U$ 组合理论下界，$K=5$ 抗聚合提升近 $3\times$** |
 
-> 指标说明：**EER（等错误率）越高越安全**（理想上限 50%，代表声纹攻击者只能瞎猜）；**WER（词错误率）越低越清晰**（接近原始音频 5.83%）。
+> 指标说明：**EER（等错误率）越高越安全**（理想上限 50%）；**WER（词错误率）越低越清晰**。
 
-### 2. 核心可视化结果
+### 2. 代表性可视化图表
 
-| Figure 3 复现：隐私-效用权衡曲线 | 拓展 1：NS3 双维反超原论文 OpenVoice | 拓展 2：终极双视角帕累托前沿 |
+| 基础复现与三模式消融 | 拓展一：四组控制变量消融与双底座帕累托前沿 | 拓展二：纯基频探针与多句平均攻击防御曲线 |
 | :---: | :---: | :---: |
-| ![Figure 3 复现](experiments/figures/figure3_eer_wer_reproduction.png) | ![拓展 1 帕累托前沿](experiments/figures/ext1_dual_backbone_pareto.png) | ![拓展 2 终极帕累托](experiments/figures/ext2_pareto_final.png) |
-
-更多高清图表（共 13 张，含 Figure 1 理论下界、t-SNE 流形、19,900 对相似度直方图/ROC、PyWORLD 波形/F0/频谱图、72.2% 撞墙诊断图、多句聚合攻击曲线等）见 [`experiments/figures/`](experiments/figures/)，并可直接通过 Web 端“实验图库”标签页在线浏览。
+| ![复现与消融](report/figures/fig02_dpvox_repro.png) | ![拓展一结果](report/figures/fig04_dpvox_ext1_results.png) | ![拓展二结果](report/figures/fig05_dpvox_ext2_multiutt.png) |
 
 ---
 
-## 开源复用 vs 自研工作清单
+## 四、快速开始（助教三步本地验收指南）
 
-| 模块 | 来源说明 |
-| :--- | :--- |
-| **直接复用的开源基础** | `uvm-plaid/dpvc` 核心推理类与 2 个官方 `.pt` 权重；`OpenVoice v2`、`NaturalSpeech 3 FACodec v2`、`SpeechBrain ECAPA-TDNN`、`faster-whisper` 预训练模型；LibriSpeech `test-clean` 数据集 |
-| **自主工程修复与核心封装** | 修复官方 AWS S3 死链（改走 HF 镜像）、修复 `<5s` 短音频 VAD 崩溃 Bug；构建野生音频统一 CLI 引擎 [`code/run_anonymize.py`](code/run_anonymize.py)（任意格式自动转码 + 3 消融模式 + $\sigma \leftrightarrow \mu \leftrightarrow \text{EER}$ 下界换算） |
-| **独立搭建的评测与可视化体系** | 独立编写 Figure 1 理论脚本、200 条 LibriSpeech 平衡子集构建与 ECAPA-TDNN / Whisper 全自动评测脚本（累计评测 2,400+ 条音频）、PyWORLD F0/频谱/t-SNE/ROC 全套可视化模块（[`experiments/`](experiments/)） |
-| **原创学术拓展 1（线 1）** | 定位官方 ELBO `.sum()/.mean()` 约 1,536× 尺度错配与 74.3% 拍外墙根因 → 编写 [`code/improved_dpvae.py`](code/improved_dpvae.py)，重训标准 $\beta$-DP-VAE 并提出保隐私方差对齐高斯缩放后处理（含 4 组控制变量消融） |
-| **原创学术拓展 2（线 2）** | 设计纯韵律 6 维探针与多句聚合攻击（$K=1,3,5$），验证 Assumption 1 失效与 OpenVoice 非 F0 信道泄漏 → 实现严格 $2U$ 敏感度 PyWORLD DP-Pitch（[`code/dp_pitch.py`](code/dp_pitch.py)）与 $\mu_{\text{total}}=\sqrt{\mu_S^2+\mu_{F0}^2}$ 精确组合隐私预算 |
-| **全栈 Web 前端与华为云部署** | 零外部 CDN 的 FastAPI + 交互式前端（[`frontend/`](frontend/)，支持上传/录音/4 模式切换/实时 ECAPA+F0+Whisper 分析/标准 REST API）与华为云一键部署套件（[`deploy/`](deploy/)） |
-
----
-
-## 项目目录结构
-
-```text
-01_DP-VOXLET/
-├── README.md                          # 本文件（项目总览、运行指南、权重清单与进度）
-├── .gitignore                         # 排除 data/、outputs/ 与大体积缓存，仅保留轻量化 .pt 权重
-├── paper/
-│   └── DP-VOXLET_2608.30969.pdf       # DP-VOXLET 原论文 PDF
-├── docs/
-│   ├── 语音识别与合成课程大作业.pptx    # 课程大作业要求原件
-│   ├── assignment_requirements.md     # 评分细则、答辩与提交规范整理
-│   ├── paper_notes.md                 # 论文精读与理论公式推导笔记
-│   ├── environment.md                 # 本地 RTX 4060 + Miniforge3 环境配置记录
-│   └── work_plan.md                   # 6 阶段执行规划与验收状态
-├── experiment_logs/                   # 完整一手实验日志（01~06，直接服务于报告与 PPT）
-│   ├── README.md
-│   ├── 01_phase1_inference_and_engineering.md
-│   ├── 02_phase2_quantitative_evaluation.md
-│   ├── 03_phase3_visualization_and_cases.md
-│   ├── 04_extension1_elbo_and_shrinkage_fix.md
-│   ├── 05_extension2_assumption1_and_dppitch.md
-│   └── 06_phase4_5_frontend_and_deployment.md
-├── code/
-│   ├── dpvc/                          # 官方核心库（已修复 HF 权重拉取与 <5s 短音频崩溃）
-│   ├── checkpoints_improved/          # 拓展 1 自训标准 β-DP-VAE 权重（ns3 & openvoice，各 2.16 MB）
-│   ├── improved_dpvae.py              # 拓展 1：标准 ELBO β-DP-VAE + 方差对齐缩放后处理
-│   ├── dp_pitch.py                    # 拓展 2：严格 2U 敏感度 PyWORLD DP-Pitch + μ-GDP 组合
-│   └── run_anonymize.py               # 统一野生音频推理 CLI（支持双底座与 3 消融模式）
-├── experiments/
-│   ├── plot_figure1_theory.py         # Figure 1 理论 EER 下界复现
-│   ├── evaluate_eer_wer.py            # Phase 2 定量评测（ECAPA-TDNN + Whisper）
-│   ├── visualize_cases.py             # Phase 3 案例可视化（亦供前端实时绘图复用）
-│   ├── ext1_train_vaes.py             # 拓展 1 β-DP-VAE 训练脚本
-│   ├── ext1_eval_comparison.py        # 拓展 1 四组控制变量与双底座帕累托评测
-│   ├── ext2_prosody_leakage_and_dppitch.py  # 拓展 2 韵律探针、聚合攻击与 DP-Pitch 评测
-│   ├── figures/                       # 全部 13 张高清实验与诊断图（PNG）
-│   └── results/                       # 结构化实验结果（CSV / JSON / 200 条子集清单）
-├── frontend/
-│   ├── server.py                      # FastAPI 后端与标准 REST API（含线程安全模型懒加载）
-│   ├── static/                        # 零外部 CDN 冷瓷极简前端（上传/原生PCM录音/6阶段案例试听/13图浏览/独立README）
-│   └── test_api.py                    # 前端与全 4 模式 REST API 自动化冒烟测试
-├── deploy/
-│   ├── README_HUAWEICLOUD.md          # 华为云 ECS / GPU 实例部署与安全组配置手册
-│   ├── nginx_speech_portal.conf       # Nginx 80/443 HTTPS 双论文独立前端与 API 反向代理配置
-│   ├── setup_huaweicloud.sh           # 一键安装环境、依赖与模型权重脚本（Linux LF）
-│   ├── start_server.sh                # 后台保活启动脚本（自动适配 CPU 轻量 / GPU 完整模式）
-│   ├── download_weights.py            # 全量模型权重自动拉取、校验与百度网盘便携打包工具
-│   ├── dp-voxlet.service              # systemd 守护进程配置模板
-│   ├── Dockerfile                     # 容器化部署镜像文件
-│   └── requirements_cloud.txt         # 云端锁定依赖清单
-├── report/                            # 课程大作业完整项目报告（PDF + Markdown）
-└── slides/                            # 最终 18 页验收 PPT（PDF + 逐页演讲稿）
-```
-
----
-
-## 快速开始（本地复现与一键启动）
-
-### 1. 环境安装（推荐 Miniforge3 / Conda，Python 3.10）
+### 第一步：创建环境并安装依赖（Python 3.10 + Conda/Miniforge）
 
 ```bash
 git clone https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo.git
@@ -117,119 +91,75 @@ conda activate dp-voxlet
 
 # GPU 环境（CUDA 12.4，推荐）
 pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu124
-# 若为纯 CPU 环境，请改为：
+# 若为无显卡纯 CPU 环境，请改为：
 # pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 
-# 锁定关键依赖（防止 numpy 2.x 与 setuptools 84+ 冲突）
 pip install -r deploy/requirements_cloud.txt
 pip install --no-deps git+https://github.com/myshell-ai/OpenVoice.git
 pip install --no-deps ns3_codec==0.2.2 speechbrain==1.1.2
 pip install -e ./code/dpvc --no-deps
 ```
 
-> 详细本机配置与排坑见 [`docs/environment.md`](docs/environment.md)。
-
-### 2. 下载或校验预训练权重
+### 第二步：一键下载并校验全部模型权重
 
 ```bash
-# 国内网络建议开启 HF 镜像（已默认内置于脚本中）
-export HF_ENDPOINT=https://hf-mirror.com
-python deploy/download_weights.py
+python deploy/download_weights.py --china-mirror
 ```
 
-### 3. 启动 Web 交互前端与标准 REST API（推荐演示方式）
+### 第三步：运行野生音频保护 CLI、Web 前端或自动化验收测试
 
+#### 方式 A：对任意野生测试音频一键执行匿名化保护（输入 $\to$ 输出完整流程）
 ```bash
-uvicorn server:app --app-dir frontend --host 0.0.0.0 --port 8000
-```
+# 1. 推荐模式：使用修复后的 NaturalSpeech 3 + 拓展一（高清低词错率）
+python code/run_anonymize.py \
+  --input code/dpvc/examples/wavs/example1.wav \
+  --output outputs/demo_ns3_improved.wav \
+  --backend naturalspeech3 --sigma 5.0 --seed 42
 
-启动后浏览器访问：**`http://127.0.0.1:8000`**（Swagger API 文档：`http://127.0.0.1:8000/docs`）。
-
-运行端到端自动化验收测试（验证 HTML、全部接口与 4 套匿名化模式）：
-```bash
-python frontend/test_api.py
-```
-
-### 4. 命令行推理（野生音频 CLI）
-
-```bash
-# 使用 OpenVoice v2 匿名化任意音频（支持 .wav / .mp3 / .m4a / .flac）
+# 2. 原论文基线：使用 OpenVoice v2 匿名化任意音频（支持 .wav/.mp3/.m4a/.flac）
 python code/run_anonymize.py \
   --input code/dpvc/examples/wavs/example1.wav \
   --output outputs/demo_ov_sigma5.wav \
   --backend openvoice --sigma 5.0 --seed 42
-
-# 按隐私预算 μ=0.5 自动反推 σ，使用 NaturalSpeech 3 底座
-python code/run_anonymize.py \
-  --input code/dpvc/examples/wavs/example1.wav \
-  --output outputs/demo_ns3_mu05.wav \
-  --backend naturalspeech3 --mu 0.5 --seed 42
 ```
 
-### 5. 复现实验与图表脚本
-
+#### 方式 B：启动交互式 Web 前端与标准 REST API
 ```bash
-python experiments/plot_figure1_theory.py               # Figure 1 理论下界
-python experiments/evaluate_eer_wer.py                  # Phase 2 定量评测（200 条 LibriSpeech）
-python experiments/visualize_cases.py                   # Phase 3 t-SNE / ROC / F0 波形频谱可视化
-python experiments/ext1_eval_comparison.py              # 拓展 1 四组消融与双底座帕累托图
-python experiments/ext2_prosody_leakage_and_dppitch.py  # 拓展 2 韵律探针、聚合攻击与 DP-Pitch
+uvicorn server:app --app-dir frontend --host 0.0.0.0 --port 8000
 ```
-
----
-
-## 华为云在线部署与访问
-
-本项目已部署上线至华为云 ECS（Ubuntu 22.04，已配置 `systemd` 开机自启与 Nginx HTTP 80 / HTTPS 443 反向代理）：
-
-- **DP-VOXLET 独立前端（HTTPS，支持浏览器录音）**：https://119.3.239.200/dp-voxlet/
-- **HTTP 兼容入口**：http://119.3.239.200/dp-voxlet/
-- **OpenAPI Swagger 交互文档**：https://119.3.239.200/dp/docs
-- **双论文总入口**：https://119.3.239.200/
-
-完整自部署步骤（含安全组放行 `80/443/8000` 端口、GPU/CPU 规格选型、Nginx 配置 [`deploy/nginx_speech_portal.conf`](deploy/nginx_speech_portal.conf)、`systemd` 后台保活与 Docker 方案）请查看 **[`deploy/README_HUAWEICLOUD.md`](deploy/README_HUAWEICLOUD.md)**。在华为云 Ubuntu ECS 上仅需三步：
-
+浏览器访问 **`http://127.0.0.1:8000`**（Swagger 接口文档：`http://127.0.0.1:8000/docs`）。也可直接运行端到端自动化冒烟测试验证全部 4 种模式与接口：
 ```bash
-git clone https://github.com/kira3342289854-bot/DP-VOXLET-Sou-Soo.git
-cd DP-VOXLET-Sou-Soo
-bash deploy/setup_huaweicloud.sh   # 自动装环境 + 拉取全部权重
-bash deploy/start_server.sh        # 后台启动服务 → http://<弹性公网IP>:8000
+python frontend/test_api.py
 ```
 
-> 低内存 CPU 实例（如 4vCPU 8GB）可通过 `DP_VOXLET_LIGHT_MODE=1 bash deploy/start_server.sh` 自动跳过实时 Whisper/ECAPA 评测模块，稳定支持核心语音匿名化。
+#### 方式 C：一键复现论文与拓展实验脚本
+```bash
+python experiments/plot_figure1_theory.py               # Figure 1 μ-GDP 理论下界曲线
+python experiments/evaluate_eer_wer.py                  # LibriSpeech 200 句主实验与消融评测
+python experiments/visualize_cases.py                   # t-SNE / ROC / PyWORLD F0 波形语谱可视化
+python experiments/ext1_train_vaes.py                   # 拓展一：标准 β-ELBO DP-VAE 重新训练
+python experiments/ext1_eval_comparison.py              # 拓展一：2×2 控制变量消融与双底座对比
+python experiments/ext2_prosody_leakage_and_dppitch.py  # 拓展二：纯基频探针、多句聚合攻击与 DP-Pitch
+```
 
 ---
 
-## 模型权重与百度网盘说明
+## 五、项目目录结构
 
-仓库内已随 Git 直接提供 4 个轻量化 DP-VAE 权重（`code/dpvc/dpvc/*.pt` 与 `code/checkpoints_improved/*.pt`，合计 8.6 MB）。其余大体积基础模型权重既可通过 `python deploy/download_weights.py` 从 HuggingFace（支持 `hf-mirror.com`）自动下载，也可从百度网盘一键获取完整打包版：
-
-- **百度网盘链接**：`【待上传 outputs/weights_bundle/ 后填入网盘分享链接】`
-- **提取码**：`【待填入】`
-- **本地一键重新打包命令**：`python deploy/download_weights.py --bundle-dir outputs/weights_bundle`
-
-| 权重文件 | 大小 | 所属模块 | 说明 |
-| :--- | :---: | :--- | :--- |
-| `dp_vae_checkpoints/ns3_improved_dpvae.pt` | 2.16 MB | 拓展 1（自研） | 重训标准 $\beta$-DP-VAE（NS3 底座，仓库自带） |
-| `dp_vae_checkpoints/openvoice_improved_dpvae.pt` | 2.16 MB | 拓展 1（自研） | 重训标准 $\beta$-DP-VAE（OpenVoice 底座，仓库自带） |
-| `dp_vae_checkpoints/naturalspeech3_embedding_vae.pt` | 2.15 MB | 官方 DP-VOXLET | 官方 NS3 预训练 VAE（仓库自带） |
-| `dp_vae_checkpoints/openvoice_embedding_vae.pt` | 2.15 MB | 官方 DP-VOXLET | 官方 OpenVoice 预训练 VAE（仓库自带） |
-| `ns3_facodec_v2/ns3_facodec_decoder_v2.bin` | 412.36 MB | NaturalSpeech 3 | FACodec v2 解码器（HF: `amphion/naturalspeech3_facodec`） |
-| `ns3_facodec_v2/ns3_facodec_encoder_v2.bin` | 16.30 MB | NaturalSpeech 3 | FACodec v2 编码器（HF: `amphion/naturalspeech3_facodec`） |
-| `openvoice_v2_converter/checkpoint.pth` + `config.json` | 125.24 MB | OpenVoice v2 | 音色转换器权重（HF: `myshell-ai/OpenVoiceV2`） |
-| `ecapa_voxceleb/`（5 个文件） | 84.86 MB | SpeechBrain ASV | ECAPA-TDNN 声纹验证模型（HF: `speechbrain/spkrec-ecapa-voxceleb`） |
-| **合计（便携权重包总大小）** | **647.37 MB** | — | 另 `faster-whisper base.en`（~145 MB）于首次转写时自动缓存 |
-
----
-
-## 任务进度清单（对照课程评分细则）
-
-- [x] **前期准备**：下载论文 PDF、解析课程评分标准、搭建工作区与 Miniforge 环境
-- [x] **核心复现（25 分 · 阶段 1）**：双底座推理跑通、修复官方 2 大 Bug、完成统一野生音频 CLI `code/run_anonymize.py`
-- [x] **实验验证（10 分 · 阶段 2）**：复现 Figure 1、LibriSpeech 200 条语音 6 档 $\sigma$ EER/WER、3 模式消融及跨底座对比
-- [x] **案例可视化与分析（10 分 · 阶段 3）**：产出 13 张高清可视化图、4 组男女声案例包与前端可复用声学分析模块
-- [x] **前端接入（10 分 · 阶段 4）**：完成 FastAPI 标准 REST API + 零 CDN 冷瓷极简独立前端（上传/原生 PCM 录音/4 模式/实时分析/6 阶段试听/13 图浏览/独立 README）
-- [x] **华为云部署（10 分 · 阶段 5）**：已上线华为云 ECS（https://119.3.239.200/dp-voxlet/ ），配置 Nginx 80/443 HTTPS 与 `systemd` 开机自启
-- [x] **加分项拓展（最高 +15 分 · 拓展 1 + 拓展 2）**：完成 ELBO 错配修复 + 方差对齐缩放（NS3 反超原论文），以及 Assumption 1 探针 + 多句聚合攻击 + 严格 $2U$ DP-Pitch 组合机制
-- [x] **GitHub 开源文档（5 分）**：完善 `README.md`、6 篇完整一手实验日志与全量代码规范推送
-- [x] **验收 PPT 与项目报告（30 分）**：完成 18 页验收 PPT（`slides/`）与最终项目报告（`report/`）
+```text
+01_DP-VOXLET/
+├── README.md                          # 项目总览、云端权重声明、评分细则映射与快速运行指南
+├── paper/DP-VOXLET_2608.30969.pdf     # DP-VOXLET 原论文 PDF
+├── code/
+│   ├── dpvc/                          # 官方推理核心（已修复 HF 镜像拉取与 <5s 短音频 VAD 崩溃）
+│   ├── checkpoints_improved/          # 拓展一自训标准 β-DP-VAE 权重（仓库直接内置，共 4.32 MB）
+│   ├── improved_dpvae.py              # 拓展一：标准 ELBO β-DP-VAE 与零隐私损耗方差对齐缩放
+│   ├── dp_pitch.py                    # 拓展二：严格 2U 敏感度半音域 DP-Pitch 与高斯正交组合
+│   └── run_anonymize.py               # 任意野生音频统一命令行推理引擎
+├── experiments/                       # 定量复现、拓展诊断/消融脚本、13 幅高清图与 CSV/JSON 结果
+├── frontend/                          # 零外部 CDN 的 FastAPI 后端、冷瓷极简交互前端与 test_api.py
+├── deploy/                            # 一键权重拉取 download_weights.py 与华为云 HTTPS/systemd 套件
+├── experiment_logs/                   # 01~06 全阶段一手实验与工程排坑记录
+├── report/                            # 正式定稿 23 页图文并茂项目研究报告（PDF + LaTeX + Markdown + figures/）
+└── slides/                            # 正式定稿 27 页验收答辩 PPT（PDF + PPTX + 9 分钟口播讲稿与问答库）
+```

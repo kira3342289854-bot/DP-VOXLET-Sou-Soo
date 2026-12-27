@@ -22,6 +22,11 @@ import warnings
 from pathlib import Path
 from typing import Any, Dict, Literal, Optional
 
+# Ensure Conda FFmpeg bin is automatically on PATH on Windows (works even without `conda activate`)
+_CONDA_LIB_BIN = str(Path(sys.executable).resolve().parent / "Library" / "bin")
+if os.path.isdir(_CONDA_LIB_BIN) and _CONDA_LIB_BIN not in os.environ.get("PATH", ""):
+    os.environ["PATH"] = _CONDA_LIB_BIN + os.pathsep + os.environ.get("PATH", "")
+
 # Ensure code/dpvc/dpvc takes precedence over namespace shadowing from code/dpvc/
 _DPVC_REPO_ROOT = str(Path(__file__).resolve().parent / "dpvc")
 if os.path.isdir(_DPVC_REPO_ROOT) and _DPVC_REPO_ROOT not in sys.path:
@@ -289,7 +294,8 @@ def parse_args() -> argparse.Namespace:
         help="Voice conversion backbone (default: openvoice)",
     )
     parser.add_argument(
-        "-s", "--noise-level",
+        "-s", "--sigma", "--noise-level",
+        dest="noise_level",
         type=float,
         default=None,
         help="Normalized Gaussian noise level sigma (default: 1.0; mutually exclusive with --mu)",

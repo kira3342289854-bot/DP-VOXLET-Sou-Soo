@@ -50,6 +50,11 @@ from fastapi.staticfiles import StaticFiles
 
 warnings.filterwarnings("ignore")
 
+# Ensure Conda FFmpeg bin is automatically on PATH on Windows (works even without `conda activate`)
+_CONDA_LIB_BIN = str(Path(sys.executable).resolve().parent / "Library" / "bin")
+if os.path.isdir(_CONDA_LIB_BIN) and _CONDA_LIB_BIN not in os.environ.get("PATH", ""):
+    os.environ["PATH"] = _CONDA_LIB_BIN + os.pathsep + os.environ.get("PATH", "")
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CODE_DIR = PROJECT_ROOT / "code"
 DPVC_ROOT = CODE_DIR / "dpvc"
